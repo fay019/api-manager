@@ -162,11 +162,43 @@ class ApiRequestLogResource extends Resource
                     })
                     ->sortable(),
 
+                TextColumn::make('service')
+                    ->label('Service')
+                    ->badge()
+                    ->color(fn (?string $state): string => match ($state) {
+                        'ia' => 'info',
+                        'payment' => 'warning',
+                        'custom' => 'gray',
+                        default => 'gray',
+                    })
+                    ->icon(fn (?string $state): string => match ($state) {
+                        'ia' => 'heroicon-o-cpu-chip',
+                        'payment' => 'heroicon-o-credit-card',
+                        'custom' => 'heroicon-o-cog-6-tooth',
+                        default => 'heroicon-o-question-mark-circle',
+                    })
+                    ->sortable()
+                    ->toggleable(),
+
+                TextColumn::make('client.name')
+                    ->label('Organization')
+                    ->searchable()
+                    ->sortable()
+                    ->placeholder('-')
+                    ->toggleable(),
+
                 TextColumn::make('apiClient.name')
                     ->label(__('filament.log.table_client'))
                     ->searchable()
                     ->sortable()
                     ->placeholder('(public)'),
+
+                TextColumn::make('endpoint')
+                    ->label('Endpoint')
+                    ->searchable()
+                    ->sortable()
+                    ->limit(40)
+                    ->toggleable(),
 
                 TextColumn::make('domain')
                     ->label(__('filament.log.table_domain'))
@@ -206,6 +238,14 @@ class ApiRequestLogResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
+                SelectFilter::make('service')
+                    ->options([
+                        'ia' => '🤖 IA Service',
+                        'payment' => '💳 Payment Service',
+                        'custom' => '⚙️ Custom Service',
+                    ])
+                    ->label('Service'),
+
                 SelectFilter::make('method')
                     ->options([
                         'GET' => 'GET',
@@ -214,6 +254,10 @@ class ApiRequestLogResource extends Resource
                         'DELETE' => 'DELETE',
                         'PATCH' => 'PATCH',
                     ]),
+
+                SelectFilter::make('client_id')
+                    ->relationship('client', 'name')
+                    ->label('Organization'),
 
                 Filter::make('status_code_2xx')
                     ->label(__('filament.log.filter_2xx'))

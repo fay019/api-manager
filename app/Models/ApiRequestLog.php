@@ -15,8 +15,11 @@ class ApiRequestLog extends Model
     protected $fillable = [
         'api_client_id',
         'api_key_id',
+        'client_id',
         'method',
         'path',
+        'service',
+        'endpoint',
         'status_code',
         'ip',
         'hostname',
@@ -30,6 +33,10 @@ class ApiRequestLog extends Model
         'origin',
         'referer',
         'duration_ms',
+        'request_size',
+        'response_size',
+        'error_message',
+        'cached',
         'created_at',
     ];
 
@@ -38,6 +45,11 @@ class ApiRequestLog extends Model
         return [
             'created_at' => 'datetime',
         ];
+    }
+
+    public function client(): BelongsTo
+    {
+        return $this->belongsTo(Client::class);
     }
 
     public function apiClient(): BelongsTo

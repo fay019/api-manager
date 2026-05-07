@@ -18,6 +18,7 @@ use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
@@ -98,6 +99,23 @@ class ApiKeyResource extends Resource
                 Section::make(__('filament.key.section_metadata'))
                     ->description(__('filament.key.section_metadata_desc') ?? 'Technical details about the key')
                     ->schema([
+                        Select::make('type')
+                            ->label('Key Type')
+                            ->options([
+                                'api_key' => 'API Key',
+                                'oauth_token' => 'OAuth Token',
+                                'basic_auth' => 'Basic Auth',
+                                'custom' => 'Custom',
+                            ])
+                            ->default('api_key')
+                            ->helperText('Type of credential this key represents'),
+
+                        TagsInput::make('allowed_endpoints')
+                            ->label('Allowed Endpoints')
+                            ->placeholder('api/v1/ai/*, api/v1/payments/charge, ...')
+                            ->helperText('Leave empty to inherit from parent application')
+                            ->separator(','),
+
                         TextInput::make('full_key')
                             ->label(__('filament.key.full_key'))
                             ->formatStateUsing(function ($record) {
@@ -187,6 +205,19 @@ class ApiKeyResource extends Resource
                     ->sortable()
                     ->copyable()
                     ->toggleable(isToggledHiddenByDefault: true),
+
+                TextColumn::make('type')
+                    ->label('Type')
+                    ->badge()
+                    ->color(fn (string $state): string => match ($state) {
+                        'api_key' => 'info',
+                        'oauth_token' => 'warning',
+                        'basic_auth' => 'gray',
+                        'custom' => 'gray',
+                        default => 'gray',
+                    })
+                    ->sortable()
+                    ->toggleable(),
 
                 TextColumn::make('starts_at')
                     ->label(__('filament.key.starts_at'))

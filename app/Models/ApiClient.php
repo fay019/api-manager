@@ -18,8 +18,10 @@ class ApiClient extends Model
         'client_id',
         'website',
         'client_type',
+        'type',
         'is_active',
         'allowed_origins',
+        'allowed_endpoints',
         'rate_limit_per_minute',
         'monthly_quota',
         'webhook_url',
@@ -30,6 +32,7 @@ class ApiClient extends Model
     {
         return [
             'allowed_origins' => 'array',
+            'allowed_endpoints' => 'array',
             'is_active' => 'boolean',
             'activated_at' => 'datetime',
         ];
@@ -48,6 +51,27 @@ class ApiClient extends Model
     public function requestLogs(): HasMany
     {
         return $this->hasMany(ApiRequestLog::class);
+    }
+
+    public function canAccessIaEndpoint(string $endpoint): bool
+    {
+        if ($this->allowed_endpoints) {
+            return $this->matchesAnyPattern($endpoint, $this->allowed_endpoints);
+        }
+
+        return true;
+    }
+
+    private function matchesAnyPattern(string $endpoint, array $patterns): bool
+    {
+        foreach ($patterns as $pattern) {
+            $regex = str_replace('*', '.*', preg_quote($pattern, '/'));
+            if (preg_match("/^{$regex}$/", $endpoint)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     protected static function booted(): void

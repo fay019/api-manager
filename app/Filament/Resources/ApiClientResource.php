@@ -104,6 +104,23 @@ class ApiClientResource extends Resource
                 Section::make(__('filament.api_client.section_technical'))
                     ->description(__('filament.api_client.section_technical_desc'))
                     ->schema([
+                        Select::make('type')
+                            ->label('🤖 Service Type')
+                            ->options([
+                                'ia' => '🤖 IA Service',
+                                'payment' => '💳 Payment Service',
+                                'custom' => '⚙️ Custom Service',
+                            ])
+                            ->default('ia')
+                            ->helperText('Type of service this application provides'),
+
+                        TagsInput::make('allowed_endpoints')
+                            ->label('Allowed Endpoints')
+                            ->placeholder('api/v1/ai/*, api/v1/payments/charge, ...')
+                            ->helperText('Leave empty for unrestricted access to all endpoints of this service type')
+                            ->separator(',')
+                            ->columnSpanFull(),
+
                         TextInput::make('rate_limit_per_minute')
                             ->label(__('filament.api_client.rate_limit'))
                             ->numeric()
@@ -168,6 +185,24 @@ class ApiClientResource extends Resource
                 TextColumn::make('client_type')
                     ->label(__('filament.api_client.type'))
                     ->badge()
+                    ->sortable()
+                    ->toggleable(),
+
+                TextColumn::make('type')
+                    ->label('Service')
+                    ->badge()
+                    ->color(fn (string $state): string => match ($state) {
+                        'ia' => 'info',
+                        'payment' => 'warning',
+                        'custom' => 'gray',
+                        default => 'gray',
+                    })
+                    ->icon(fn (string $state): string => match ($state) {
+                        'ia' => 'heroicon-o-cpu-chip',
+                        'payment' => 'heroicon-o-credit-card',
+                        'custom' => 'heroicon-o-cog-6-tooth',
+                        default => 'heroicon-o-question-mark-circle',
+                    })
                     ->sortable()
                     ->toggleable(),
 
