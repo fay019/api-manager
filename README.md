@@ -43,10 +43,12 @@ php artisan app:danger-reset
 | Feature | Description |
 |---------|-------------|
 | 🔌 **Modular API Architecture** | `/api/v1/` versioning with independent module structure |
-| 🔐 **Secure API Keys** | Bcrypt-hashed keys with per-client rate limiting (60/min default) |
+| 🤖 **Multi-Service Support** | Support for IA, Payment, Custom services with isolated access control |
+| 🔐 **Secure API Keys** | Encrypted keys with per-client & per-key endpoint restrictions, IP whitelisting |
+| 🛡️ **Unified Authentication** | `UniversalAuthentication` middleware with service-based access control |
 | 🌍 **CORS Control** | Per-client allowed origins list with strict validation |
-| 📊 **Request Logging** | Complete audit trail with filtering and analytics |
-| 🎨 **Filament v5 Admin** | Comprehensive dashboard for managing clients, keys, and logs |
+| 📊 **Request Logging** | Complete audit trail with service/endpoint tracking and performance metrics |
+| 🎨 **Filament v5 Admin** | Comprehensive dashboard for managing clients, keys, logs, and services |
 | 👥 **User Management** | Public login/profile pages + Filament admin resource for user CRUD |
 | 🎯 **Promo API Module** | Multilingual banners (FR, EN, DE, AR), smart selection, tracking, version history |
 | 📦 **Shared Hosting Ready** | No Node.js, minimal dependencies, SQLite/MySQL support |
@@ -115,6 +117,83 @@ lang/
 - Locale middleware (`SetLocale`) auto-loads based on session > browser preference > config
 - New strings automatically fallback to English if translation missing
 - All forms and validation messages translated
+
+---
+
+## 🤖 Multi-Service API Support
+
+The application supports **multiple service types** with isolated access control, allowing you to expose different APIs (IA, Payment, Custom) with fine-grained permission management.
+
+### Service Types
+
+```
+🤖 IA Service
+   ├─ Endpoint: /api/v1/ai/*
+   ├─ Use Case: AI/ML models, LLM calls
+   └─ Example: /api/v1/ai/generate, /api/v1/ai/models
+
+💳 Payment Service
+   ├─ Endpoint: /api/v1/payments/*
+   ├─ Use Case: Payment processing, billing
+   └─ Example: /api/v1/payments/charge, /api/v1/payments/refund
+
+⚙️ Custom Service
+   ├─ Endpoint: Flexible (configurable)
+   ├─ Use Case: Custom APIs with multi-endpoint access
+   └─ Example: ["api/v1/reports/*", "api/v1/export/*"]
+```
+
+### Features
+
+✅ **Service-Based Access Control** - Each service type has isolated access  
+✅ **Application-Level Restrictions** - Services can define which endpoints are accessible  
+✅ **Key-Level Restrictions** - Individual keys can be further restricted  
+✅ **Unified Authentication** - Single `UniversalAuthentication` middleware for all services  
+✅ **Complete Audit Trail** - Service type, endpoint, and organization tracked in logs  
+✅ **Extensible** - Easy to add new service types (Payment, Custom, etc.)
+
+### Configuration
+
+**Create an IA Service:**
+```
+Navigate to /admin → API Clients → Create
+  Name: "My IA Application"
+  Type: 🤖 IA Service
+  Allowed Endpoints: (leave empty or specify: api/v1/ai/*)
+```
+
+**Create a Key:**
+```
+Navigate to /admin → API Keys → Create
+  Application: "My IA Application"
+  Type: API Key
+  Allowed Endpoints: (leave empty or restrict to specific endpoints)
+  IP Whitelist: (optional: restrict to specific IPs)
+```
+
+**Use the Key:**
+```bash
+curl -X POST https://api-manager.test/api/v1/ai/generate \
+  -H "X-API-KEY: sk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{"prompt": "Hello!", "model": "llama3.2:3b"}'
+```
+
+### Logging & Analytics
+
+Every API request logs:
+- **Service** - Which service was accessed (ia, payment, custom)
+- **Organization** - Which client/company made the request
+- **Endpoint** - Specific endpoint called (api/v1/ai/generate)
+- **Duration** - Request execution time (ms)
+- **Request/Response Size** - Traffic analytics
+- **Status** - Success (2xx) or error (4xx, 5xx)
+
+Navigate to `/admin → API Request Logs` to:
+- Filter by service type
+- Filter by organization
+- Filter by endpoint
+- Analyze performance metrics
 
 ---
 

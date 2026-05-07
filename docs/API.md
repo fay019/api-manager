@@ -70,6 +70,63 @@ API keys are encrypted with AES-256 reversible encryption:
 - ✅ Raw key shown only once on creation
 - ✅ Must be copied immediately
 
+### Multi-Service Support
+
+The API Manager supports **multiple service types** with isolated access control:
+
+| Service | Icon | Authentication | Access Pattern |
+|---------|------|----------------|-----------------|
+| **🤖 IA** | 🤖 | API Key (X-API-KEY) | `/api/v1/ai/*` |
+| **💳 Payment** | 💳 | API Key (X-API-KEY) | `/api/v1/payments/*` |
+| **⚙️ Custom** | ⚙️ | API Key (X-API-KEY) | Custom patterns |
+
+#### Service Type Configuration
+
+Each API client is configured with a **service type** that determines:
+- Which endpoints are accessible
+- Which service the API requests belong to
+- Logging and audit trail categorization
+
+```
+Example configurations:
+- type: "ia" → Can access /api/v1/ai/* endpoints
+- type: "payment" → Can access /api/v1/payments/* endpoints
+- type: "custom" → Can access custom endpoints via allowed_endpoints list
+```
+
+### Endpoint Restrictions
+
+API clients and keys can have **granular endpoint restrictions**:
+
+#### Application-Level Restrictions (ApiClient)
+
+```
+Service Type: IA
+Allowed Endpoints: (unrestricted)
+Result: Can access all /api/v1/ai/* endpoints
+
+Service Type: Payment
+Allowed Endpoints: (unrestricted)
+Result: Can access all /api/v1/payments/* endpoints
+
+Service Type: Custom
+Allowed Endpoints: ["api/v1/reports/*", "api/v1/export/*"]
+Result: Can ONLY access those specific patterns
+```
+
+#### Key-Level Restrictions (ApiKey)
+
+Individual keys can be further restricted, even if the application allows broader access:
+
+```
+Application Allowed: ["api/v1/ai/*"]
+Key Allowed: ["api/v1/ai/generate"]
+Result: Key can ONLY call /api/v1/ai/generate
+(even though app allows other /api/v1/ai/* endpoints)
+```
+
+**Validation:** Both application AND key restrictions must be satisfied (AND logic, not OR).
+
 ---
 
 ## 📤 Response Format
@@ -116,8 +173,10 @@ API keys are encrypted with AES-256 reversible encryption:
 
 | Code | Status | Description | Solution |
 |------|--------|-------------|----------|
-| `UNAUTHORIZED` | 401 | Invalid or missing API key | Verify API key is correct |
-| `FORBIDDEN` | 403 | Origin not in allowed list (CORS) | Add origin to client's allowed_origins |
+| `UNAUTHORIZED` | 401 | Invalid or missing API key | Verify X-API-KEY header is correct |
+| `FORBIDDEN` | 403 | Key expired, revoked, or inactive | Regenerate or activate the key |
+| `IP_NOT_ALLOWED` | 403 | IP address not in whitelist | Contact admin to whitelist your IP |
+| `ENDPOINT_NOT_ALLOWED` | 403 | Endpoint access restricted | Check allowed_endpoints configuration |
 | `NOT_FOUND` | 404 | Resource doesn't exist | Check resource ID exists |
 | `VALIDATION_ERROR` | 422 | Invalid request body | Check parameter types and required fields |
 | `RATE_LIMIT_EXCEEDED` | 429 | Too many requests | Wait and retry after `Retry-After` seconds |

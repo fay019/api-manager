@@ -49,16 +49,24 @@ Default Laravel users table + admin flag.
 
 ### 🔌 api_clients
 
-API client accounts with configuration.
+API client accounts with service configuration and access control.
 
 | Column | Type | Nullable | Default | Notes |
 |--------|------|----------|---------|-------|
 | id | bigint | ❌ | auto | |
-| name | string(255) | ❌ | | Display name (e.g., "Website A") |
-| status | string(20) | ❌ | | `active` or `disabled` |
+| client_id | bigint | ✅ | null | Foreign key to `clients` (organization) |
+| name | string(255) | ❌ | | Display name (e.g., "Website A", "IA App") |
+| slug | string(255) | ✅ | null | URL-friendly name (auto-generated) |
+| **type** | string(50) | ❌ | 'ia' | Service type: `ia`, `payment`, `custom` |
+| is_active | boolean | ❌ | true | Active/disabled flag |
 | allowed_origins | json | ✅ | null | CORS origins: `["https://example.com"]` |
-| notes | text | ✅ | null | Internal notes |
+| **allowed_endpoints** | json | ✅ | null | Endpoint restrictions: `["api/v1/ai/*"]` |
 | rate_limit_per_minute | integer | ❌ | 60 | Requests/minute for this client |
+| monthly_quota | bigint | ✅ | null | Monthly request limit (null = unlimited) |
+| webhook_url | string(255) | ✅ | null | Webhook endpoint for events |
+| webhook_secret | string(255) | ✅ | null | Secret for webhook signature |
+| environment | enum | ❌ | 'production' | `development`, `staging`, `production` |
+| activated_at | timestamp | ✅ | null | When this client was activated |
 | created_at | timestamp | ❌ | now() | |
 | updated_at | timestamp | ❌ | now() | |
 
@@ -85,18 +93,25 @@ $client->requestLogs()->where('created_at', '>=', now()->subDay())->get();
 
 ### 🔑 api_keys
 
-Secure API keys for client authentication.
+Secure API keys with type and endpoint restriction support.
 
 | Column | Type | Nullable | Default | Notes |
 |--------|------|----------|---------|-------|
 | id | bigint | ❌ | auto | |
 | api_client_id | bigint | ❌ | | Foreign key to `api_clients` |
-| key_hash | string(255) | ❌ | | Bcrypt hash (never show raw) |
-| key_prefix | string(8) | ❌ | | e.g., `apk_1234` (first 8 chars) |
-| name | string(255) | ❌ | | Display name |
-| last_used_at | timestamp | ✅ | null | Last use timestamp |
-| expires_at | timestamp | ✅ | null | Expiration date (null = never) |
+| key_encrypted | string(255) | ❌ | | AES-256 encrypted key (reversible) |
+| key_hash | string(255) | ✅ | null | Future: SHA256 hash for validation |
+| key_prefix | string(8) | ❌ | | e.g., `sk_1234` (first 8 chars, public) |
+| name | string(255) | ❌ | | Display name (e.g., "Production Key") |
+| slug | string(255) | ✅ | null | URL-friendly name (auto-generated) |
+| **type** | enum | ❌ | 'api_key' | `api_key`, `oauth_token`, `basic_auth`, `custom` |
+| **allowed_endpoints** | json | ✅ | null | Endpoint restrictions: `["api/v1/ai/generate"]` |
+| **ip_whitelist** | json | ✅ | null | IP whitelist: `["192.168.1.0/24"]` |
+| starts_at | timestamp | ✅ | null | Key active after this date |
+| expires_at | timestamp | ✅ | null | Key expires after this date (null = never) |
+| last_used_at | timestamp | ✅ | null | Last successful use timestamp |
 | is_active | boolean | ❌ | true | Active/revoked flag |
+| rotation_required_at | timestamp | ✅ | null | Key should be rotated by this date |
 | created_at | timestamp | ❌ | now() | |
 | updated_at | timestamp | ❌ | now() | |
 
@@ -130,22 +145,36 @@ if ($key && password_verify($rawKey, $key->key_hash)) {
 
 ### 📝 api_request_logs
 
-Audit trail of all API requests.
+Complete audit trail of all API requests with performance and service tracking.
 
 | Column | Type | Nullable | Default | Notes |
 |--------|------|----------|---------|-------|
 | id | bigint | ❌ | auto | |
-| api_client_id | bigint | ✅ | null | Foreign key (public requests = null) |
-| api_key_id | bigint | ✅ | null | Foreign key (if authenticated) |
-| method | string(10) | ❌ | | HTTP method: GET, POST, etc. |
-| path | string(255) | ❌ | | Request path e.g. `/promo/banner.json` |
-| status_code | integer | ❌ | | HTTP response code: 200, 404, 429, etc. |
+| api_client_id | bigint | ✅ | null | Foreign key to `api_clients` (null = public) |
+| api_key_id | bigint | ✅ | null | Foreign key to `api_keys` (if authenticated) |
+| **client_id** | bigint | ✅ | null | Foreign key to `clients` (organization) |
+| method | string(10) | ❌ | | HTTP method: GET, POST, PUT, DELETE, PATCH |
+| path | string(255) | ❌ | | Request path e.g. `/api/v1/ai/generate` |
+| **service** | string(50) | ✅ | null | Service type: `ia`, `payment`, `custom` |
+| **endpoint** | string(255) | ✅ | null | Normalized endpoint path (for analytics) |
+| status_code | integer | ❌ | | HTTP response code: 200, 401, 403, 429, 500, etc. |
 | ip | string(45) | ❌ | | Client IP (IPv4 or IPv6) |
+| hostname | string(255) | ✅ | null | Reverse DNS lookup (if available) |
+| domain | string(255) | ✅ | null | Domain extracted from Origin/Referer |
 | user_agent | string(255) | ✅ | null | User-Agent header |
 | origin | string(255) | ✅ | null | CORS Origin header |
 | referer | string(255) | ✅ | null | HTTP Referer header |
+| site_name | string(255) | ✅ | null | Custom X-Site-Name header |
+| page_path | string(255) | ✅ | null | Custom X-Site-Page header |
+| full_url | string(255) | ✅ | null | Custom X-Site-Full-Url header |
+| client_request_time | timestamp | ✅ | null | Custom X-Request-Time header |
+| client_user_agent | string(255) | ✅ | null | Custom X-User-Agent header |
 | duration_ms | integer | ✅ | null | Request duration in milliseconds |
-| created_at | timestamp | ❌ | | Record timestamp (no update) |
+| **request_size** | integer | ✅ | null | Request body size in bytes |
+| **response_size** | integer | ✅ | null | Response body size in bytes |
+| **error_message** | string(255) | ✅ | null | Error code for failed requests (e.g., "HTTP 401") |
+| **cached** | boolean | ✅ | false | Whether response was cached |
+| created_at | timestamp | ❌ | now() | Record timestamp (no update) |
 
 **Indexes:**
 - `api_client_id, created_at` (composite - for filtering by client+date)

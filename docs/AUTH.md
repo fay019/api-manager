@@ -1,10 +1,11 @@
-# 🔐 Public Authentication & User Management
+# 🔐 Authentication: Public Users & API Services
 
-Complete guide for the public authentication system, user roles, and user management in the admin panel.
+Complete guide for public authentication (login/profile), API authentication (service keys), user roles, and admin management.
 
 ## Table of Contents
 
 - [Overview](#overview)
+- [API Authentication](#api-authentication)
 - [User Roles](#user-roles)
 - [Public Login](#public-login)
 - [Profile Management](#profile-management)
@@ -45,6 +46,128 @@ The application features a **complete public authentication system** that is **s
 │  └── /admin/resources/users  User CRUD  │
 │                                         │
 └─────────────────────────────────────────┘
+```
+
+---
+
+## API Authentication
+
+The application supports **multi-service API authentication** via `UniversalAuthentication` middleware for API clients accessing services like IA, Payment, Custom, etc.
+
+### Service Types
+
+APIs can be categorized by type:
+
+| Service Type | Icon | Purpose | Example Endpoints |
+|--------------|------|---------|-------------------|
+| **🤖 IA** | 🤖 | AI/ML Services | `/api/v1/ai/generate`, `/api/v1/ai/models` |
+| **💳 Payment** | 💳 | Payment Processing | `/api/v1/payments/charge`, `/api/v1/payments/refund` |
+| **⚙️ Custom** | ⚙️ | Custom Services | Flexible multi-endpoint access |
+
+### API Key Authentication
+
+API clients authenticate using API keys in request headers:
+
+```bash
+curl -X POST https://api-manager.test/api/v1/ai/generate \
+  -H "X-API-KEY: sk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{"prompt": "Hello!", "model": "llama3.2:3b"}'
+```
+
+### Middleware Flow
+
+The `UniversalAuthentication` middleware validates each request:
+
+```
+Request arrives
+    ↓
+[Check X-API-KEY header]
+    ├─ Missing? → 401 UNAUTHORIZED
+    └─ Present? → Continue
+    ↓
+[Lookup API Key in database]
+    ├─ Not found? → 401 UNAUTHORIZED
+    └─ Found? → Continue
+    ↓
+[Validate key is active & not expired]
+    ├─ Invalid? → 403 FORBIDDEN
+    └─ Valid? → Continue
+    ↓
+[Verify IP whitelist (if configured)]
+    ├─ IP not whitelisted? → 403 IP_NOT_ALLOWED
+    └─ IP allowed? → Continue
+    ↓
+[Check endpoint access permissions]
+    ├─ Endpoint not allowed? → 403 ENDPOINT_NOT_ALLOWED
+    └─ Endpoint allowed? → Continue
+    ↓
+✅ Request processed by route handler
+```
+
+### Endpoint Restrictions
+
+**At Application Level** (ApiClient):
+- Service type determines which endpoints can be accessed
+- `type='ia'` → can only access `/api/v1/ai/*`
+- `type='payment'` → can only access `/api/v1/payments/*`
+- `type='custom'` → can access endpoints in `allowed_endpoints` list
+
+**At Key Level** (ApiKey):
+- Individual keys can be further restricted
+- Even if app allows all `/api/v1/*`, a key can be restricted to `/api/v1/reports/read-only/*`
+- Cascade validation: both app AND key restrictions must pass
+
+### Example: Service Type Validation
+
+**Scenario 1: IA Client accessing IA endpoint**
+```
+Service type: ia
+Endpoint: /api/v1/ai/generate
+Pattern: /api/v1/ai/*
+Result: ✅ ALLOWED
+```
+
+**Scenario 2: IA Client accessing Payment endpoint**
+```
+Service type: ia
+Endpoint: /api/v1/payments/charge
+Pattern: /api/v1/ai/* (mismatch!)
+Result: ❌ FORBIDDEN
+```
+
+**Scenario 3: Custom Client with restricted key**
+```
+Service type: custom
+App allowed_endpoints: ["api/v1/payments/*", "api/v1/reports/*"]
+Key allowed_endpoints: ["api/v1/reports/read-only/*"]
+Requested: /api/v1/payments/charge
+
+Check app level: ✅ matches "api/v1/payments/*"
+Check key level: ❌ doesn't match key restriction
+Result: ❌ FORBIDDEN (key is too restrictive)
+```
+
+### Audit Trail
+
+Every API request is logged with complete context:
+
+```json
+{
+  "api_client_id": 5,
+  "api_key_id": 12,
+  "client_id": 3,
+  "service": "ia",
+  "endpoint": "api/v1/ai/generate",
+  "method": "POST",
+  "status_code": 200,
+  "duration_ms": 245,
+  "ip": "192.168.1.100",
+  "request_size": 150,
+  "response_size": 1240,
+  "error_message": null,
+  "created_at": "2026-05-07T10:30:00Z"
+}
 ```
 
 ---
@@ -601,6 +724,6 @@ See [MULTILINGUAL.md](./MULTILINGUAL.md) for i18n keys used in authentication pa
 
 ---
 
-**Last Updated:** 2026-04-10
-**Version:** 2.0.0
+**Last Updated:** 2026-05-07
+**Version:** 2.1.0 (API Authentication added)
 **Status:** ✅ Production Ready
