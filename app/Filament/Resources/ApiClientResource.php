@@ -7,6 +7,7 @@ use App\Filament\Resources\ApiClientResource\Pages\EditApiClient;
 use App\Filament\Resources\ApiClientResource\Pages\ListApiClients;
 use App\Filament\Resources\ApiClientResource\RelationManagers\ApiKeysRelationManager;
 use App\Models\ApiClient;
+use App\Services\ServiceTypeManager;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -105,14 +106,10 @@ class ApiClientResource extends Resource
                     ->description(__('filament.api_client.section_technical_desc'))
                     ->schema([
                         Select::make('type')
-                            ->label('🤖 Service Type')
-                            ->options([
-                                'ia' => '🤖 IA Service',
-                                'payment' => '💳 Payment Service',
-                                'custom' => '⚙️ Custom Service',
-                            ])
+                            ->label(__('filament.api_client.service_type'))
+                            ->options(fn (): array => app(ServiceTypeManager::class)->getOptionsWithIcons())
                             ->default('ia')
-                            ->helperText('Type of service this application provides'),
+                            ->helperText(__('filament.api_client.service_type_help')),
 
                         TagsInput::make('allowed_endpoints')
                             ->label('Allowed Endpoints')
