@@ -15,15 +15,15 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call([
-            UserSeeder::class,
-            ClientSeeder::class,
             DocumentationSettingSeeder::class,
             AiSettingSeeder::class,
-            ApiClientSeeder::class,
-            ApiKeySeeder::class,
-            ApiRequestLogSeeder::class,
+            ApiServiceSeeder::class,
             ExternalIconSeeder::class,
             GoogleAdSenseSeeder::class,
         ]);
+
+        if (config('demo.enabled')) {
+            $this->call(DemoDataSeeder::class);
+        }
     }
 }

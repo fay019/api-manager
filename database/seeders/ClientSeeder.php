@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Client;
 use Illuminate\Database\Seeder;
+use RuntimeException;
 
 class ClientSeeder extends Seeder
 {
@@ -12,8 +13,17 @@ class ClientSeeder extends Seeder
      */
     public function run(): void
     {
-        // Clear existing clients
-        Client::query()->delete();
+        if (app()->environment('production') || ! config('demo.enabled')) {
+            $this->command?->warn('ClientSeeder ignored: demo data are disabled.');
+
+            return;
+        }
+
+        $demoPassword = (string) config('demo.client_password');
+
+        if (strlen($demoPassword) < 12) {
+            throw new RuntimeException('Set DEMO_CLIENT_PASSWORD to a strong password before running demo seeders.');
+        }
 
         $clients = [
             // PERSONS
@@ -23,7 +33,7 @@ class ClientSeeder extends Seeder
                 'first_name' => 'Fayçal',
                 'last_name' => 'Moussouni',
                 'email' => 'faycal@moussouni.dev',
-                'password' => bcrypt('password123'),
+                'password' => $demoPassword,
                 'company_name' => 'Moussouni Dev',
                 'phone' => '+33612345678',
                 'country' => 'FR',
@@ -41,7 +51,7 @@ class ClientSeeder extends Seeder
                 'first_name' => 'Jean',
                 'last_name' => 'Dupont',
                 'email' => 'jean.dupont@example.com',
-                'password' => bcrypt('password123'),
+                'password' => $demoPassword,
                 'company_name' => null,
                 'phone' => '+33612345679',
                 'country' => 'FR',
@@ -59,7 +69,7 @@ class ClientSeeder extends Seeder
                 'first_name' => 'Sarah',
                 'last_name' => 'Johnson',
                 'email' => 'sarah.johnson@techcorp.com',
-                'password' => bcrypt('password123'),
+                'password' => $demoPassword,
                 'company_name' => null,
                 'phone' => '+14155551234',
                 'country' => 'US',
@@ -78,7 +88,7 @@ class ClientSeeder extends Seeder
                 'first_name' => 'Thomas',
                 'last_name' => 'Anderson',
                 'email' => 'contact@acmecorp.com',
-                'password' => bcrypt('password123'),
+                'password' => $demoPassword,
                 'company_name' => 'Acme Corporation',
                 'phone' => '+442071838750',
                 'country' => 'GB',
@@ -96,7 +106,7 @@ class ClientSeeder extends Seeder
                 'first_name' => 'Klaus',
                 'last_name' => 'Mueller',
                 'email' => 'info@globalventures.de',
-                'password' => bcrypt('password123'),
+                'password' => $demoPassword,
                 'company_name' => 'Global Ventures GmbH',
                 'phone' => '+49302691290',
                 'country' => 'DE',
@@ -111,9 +121,7 @@ class ClientSeeder extends Seeder
         ];
 
         foreach ($clients as $client) {
-            Client::create($client);
+            Client::updateOrCreate(['email' => $client['email']], $client);
         }
-
-        echo '✅ Created '.count($clients)." seed clients\n";
     }
 }

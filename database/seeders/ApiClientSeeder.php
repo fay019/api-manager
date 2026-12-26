@@ -12,6 +12,12 @@ class ApiClientSeeder extends Seeder
      */
     public function run(): void
     {
+        if (app()->environment('production') || ! config('demo.enabled')) {
+            $this->command?->warn('ApiClientSeeder ignored: demo data are disabled.');
+
+            return;
+        }
+
         // Skip factory, create manually to avoid faker issues
         for ($i = 0; $i < 15; $i++) {
             $client = ApiClient::create([

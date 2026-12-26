@@ -146,13 +146,16 @@ APP_KEY=base64:xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx=
 # Create all tables
 php artisan migrate --force
 
-# Seed admin user
-php artisan db:seed --force
-
 # Verify
 php artisan tinker
 >>> User::where('is_admin', true)->first();
 ```
+
+> Ne lancez pas `db:seed` en production. Les seeders de démonstration sont
+> désactivés par défaut et refusent de s’exécuter en production. Le premier
+> administrateur doit être créé par le wizard `/setup` ou par une procédure
+> d’administration contrôlée. Un mot de passe de démonstration ne doit jamais
+> être utilisé sur un serveur exposé.
 
 **Expected output:**
 ```

@@ -59,11 +59,7 @@ class MailController extends Controller
     {
         $setupSession = app(SetupSession::class);
 
-        \Log::channel('installation')->info('📧 ÉTAPE 4: Mail GET /setup/mail', [
-            'setup_token' => $setupSession->getToken(),
-            'csrf_secret' => $setupSession->getCsrfToken(),
-            'has_mail_driver_session' => (bool) $setupSession->get('setup.mail_driver'),
-        ]);
+        \Log::channel('installation')->info('Setup step 4: mail settings');
 
         // Déterminer driver par défaut
         $defaultDriver = 'log';
@@ -129,11 +125,7 @@ class MailController extends Controller
     {
         $setupSession = app(SetupSession::class);
 
-        \Log::channel('installation')->info('📝 ÉTAPE 4: Mail POST /setup/mail', [
-            'setup_token' => $setupSession->getToken(),
-            'csrf_secret' => $setupSession->getCsrfToken(),
-            'mail_driver' => $request->input('mail_driver'),
-        ]);
+        \Log::channel('installation')->info('Setup step 4: mail settings submitted');
 
         // Valider données manuellement
         $validator = \Validator::make($request->all(), [

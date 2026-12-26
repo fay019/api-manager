@@ -28,10 +28,7 @@ class SuccessController extends Controller
     {
         $setupSession = app(SetupSession::class);
 
-        \Log::channel('installation')->info('⚙️ ÉTAPE 7: Install POST /setup/install', [
-            'setup_token' => $setupSession->getToken(),
-            'has_all_setup_data' => (bool) $setupSession->get('setup.app_name'),
-        ]);
+        \Log::channel('installation')->info('Setup step 7: installation requested');
 
         try {
             // Récupérer toutes les données de session setup

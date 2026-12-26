@@ -10,6 +10,12 @@ class ApiRequestLogSeeder extends Seeder
 {
     public function run(): void
     {
+        if (app()->environment('production') || ! config('demo.enabled')) {
+            $this->command?->warn('ApiRequestLogSeeder ignored: demo data are disabled.');
+
+            return;
+        }
+
         $keys = ApiKey::all();
 
         foreach ($keys as $key) {

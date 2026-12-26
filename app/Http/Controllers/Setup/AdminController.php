@@ -49,11 +49,7 @@ class AdminController extends Controller
     {
         $setupSession = app(\App\Services\Installation\SetupSession::class);
 
-        \Log::channel('installation')->info('👤 ÉTAPE 5: Admin GET /setup/admin', [
-            'setup_token' => $setupSession->getToken(),
-            'csrf_secret' => $setupSession->getCsrfToken(),
-            'has_admin_name_session' => (bool) $setupSession->get('setup.admin_name'),
-        ]);
+        \Log::channel('installation')->info('Setup step 5: admin settings');
 
         // Pré-remplissage depuis session setup (stateless)
         $formData = [
@@ -85,10 +81,7 @@ class AdminController extends Controller
     {
         $setupSession = app(\App\Services\Installation\SetupSession::class);
 
-        \Log::channel('installation')->info('📝 ÉTAPE 5: Admin POST /setup/admin', [
-            'setup_token' => $setupSession->getToken(),
-            'admin_email' => $request->input('admin_email'),
-        ]);
+        \Log::channel('installation')->info('Setup step 5: admin settings submitted');
 
         // Valider données manuellement
         $validator = \Validator::make($request->all(), [

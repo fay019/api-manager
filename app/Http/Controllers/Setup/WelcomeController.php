@@ -78,14 +78,11 @@ class WelcomeController extends Controller
         // Initialiser la session de setup si inexistante ou si le token cookie ne pointe vers rien
         $setupSession = app(SetupSession::class);
         if (! $setupSession->getToken() || ! $setupSession->getCsrfToken()) {
-            $token = $setupSession->initialize();
-            \Log::channel('installation')->info('🆕 Session setup initialisée (Nouvelle)', ['token' => $token]);
+            $setupSession->initialize();
+            \Log::channel('installation')->info('Setup session initialized');
         }
 
-        \Log::channel('installation')->info('🎬 ÉTAPE 1: Welcome GET /setup/welcome', [
-            'setup_token' => $setupSession->getToken(),
-            'csrf_secret' => $setupSession->getCsrfToken(),
-        ]);
+        \Log::channel('installation')->info('Setup step 1: welcome');
 
         // Vérifier que l'installation n'est pas déjà complétée
         if ($this->installationCheck->isInstalled()) {
@@ -149,10 +146,7 @@ class WelcomeController extends Controller
         $supportedLocales = ['fr', 'en', 'de'];
         $setupSession = app(SetupSession::class);
 
-        \Log::channel('installation')->info('🌐 POST setLocale', [
-            'locale' => $locale,
-            'token' => $setupSession->getToken(),
-        ]);
+        \Log::channel('installation')->info('Setup locale change requested', ['locale' => $locale]);
 
         if (in_array($locale, $supportedLocales)) {
             // Utiliser SetupSession pour persister la langue pendant l'installation

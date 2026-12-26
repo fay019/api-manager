@@ -53,12 +53,7 @@ class AppSettingsController extends Controller
     {
         $setupSession = app(SetupSession::class);
 
-        \Log::channel('installation')->info('✅ ÉTAPE 2: App Settings GET /setup/app-settings', [
-            'setup_token' => $setupSession->getToken(),
-            'csrf_secret' => $setupSession->getCsrfToken(),
-            'http_host' => $request->getHost(),
-            'app_url_config' => config('app.url'),
-        ]);
+        \Log::channel('installation')->info('Setup step 2: app settings');
 
         // Détection automatique APP_NAME
         $defaultAppName = $this->detectAppName();
@@ -113,12 +108,7 @@ class AppSettingsController extends Controller
     {
         $setupSession = app(SetupSession::class);
 
-        \Log::channel('installation')->info('📝 ÉTAPE 2: App Settings POST /setup/app-settings', [
-            'setup_token' => $setupSession->getToken(),
-            'csrf_secret' => $setupSession->getCsrfToken(),
-            'provided_token' => $request->input('_setup_token'),
-            'request_data' => $request->except(['_setup_token']),
-        ]);
+        \Log::channel('installation')->info('Setup step 2: app settings submitted');
 
         // Valider données (Manuelle car plus de session standard pour validation auto)
         $validator = \Validator::make($request->all(), [

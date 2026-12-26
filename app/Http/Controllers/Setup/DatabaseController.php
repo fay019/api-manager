@@ -56,11 +56,7 @@ class DatabaseController extends Controller
     {
         $setupSession = app(SetupSession::class);
 
-        \Log::channel('installation')->info('🗄️ ÉTAPE 3: Database GET /setup/database', [
-            'setup_token' => $setupSession->getToken(),
-            'csrf_secret' => $setupSession->getCsrfToken(),
-            'has_database_driver_session' => (bool) $setupSession->get('setup.database_driver'),
-        ]);
+        \Log::channel('installation')->info('Setup step 3: database settings');
 
         // Déterminer driver par défaut
         $defaultDriver = 'sqlite';
@@ -125,11 +121,7 @@ class DatabaseController extends Controller
     {
         $setupSession = app(SetupSession::class);
 
-        \Log::channel('installation')->info('📝 ÉTAPE 3: Database POST /setup/database', [
-            'setup_token' => $setupSession->getToken(),
-            'csrf_secret' => $setupSession->getCsrfToken(),
-            'database_driver' => $request->input('database_driver'),
-        ]);
+        \Log::channel('installation')->info('Setup step 3: database settings submitted');
 
         // Valider données manuellement
         $validator = \Validator::make($request->all(), [

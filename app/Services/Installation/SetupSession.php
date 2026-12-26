@@ -40,11 +40,7 @@ class SetupSession
         ];
         $this->save();
 
-        \Log::channel('installation')->info('📁 Création du fichier de session', [
-            'token' => $this->token,
-            'filename' => $this->getFilename(),
-            'csrf_secret' => $this->data['csrf_secret'],
-        ]);
+        \Log::channel('installation')->info('Setup session initialized');
 
         // On force le cookie immédiatement pour les redirections suivantes
         // Utilisation de Cookie::queue pour que Laravel l'ajoute à la réponse
@@ -72,7 +68,7 @@ class SetupSession
         if (file_exists($filename)) {
             // Vérifier le TTL (2 heures)
             if (filemtime($filename) < time() - 7200) {
-                \Log::channel('installation')->warning('⌛ Fichier de session expiré', ['filename' => $filename]);
+                \Log::channel('installation')->warning('Setup session expired');
                 @unlink($filename);
                 $this->token = null;
                 $this->data = [];
@@ -84,13 +80,10 @@ class SetupSession
             $this->data = json_decode($content, true) ?: [];
 
             if (empty($this->data)) {
-                \Log::channel('installation')->warning('⚠️ Fichier de session vide ou invalide', ['filename' => $filename]);
+                \Log::channel('installation')->warning('Setup session is empty or invalid');
             }
         } else {
-            \Log::channel('installation')->warning('❓ Fichier de session manquant pour le token fourni', [
-                'token' => $this->token,
-                'expected_filename' => $filename,
-            ]);
+            \Log::channel('installation')->warning('Setup session not found');
         }
     }
 

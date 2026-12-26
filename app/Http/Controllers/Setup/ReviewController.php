@@ -46,10 +46,7 @@ class ReviewController extends Controller
     {
         $setupSession = app(SetupSession::class);
 
-        \Log::channel('installation')->info('🔍 ÉTAPE 6: Review GET /setup/review', [
-            'setup_token' => $setupSession->getToken(),
-            'has_app_name' => (bool) $setupSession->get('setup.app_name'),
-        ]);
+        \Log::channel('installation')->info('Setup step 6: review');
 
         // Récupérer données depuis session setup
         $appSettings = [
