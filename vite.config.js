@@ -11,10 +11,8 @@ export default defineConfig({
         tailwindcss(),
     ],
     server: {
-        host: 'localhost',
-        hmr: {
-            host: 'localhost',
-        },
+        // Do not override host/hmr.host: Laravel Herd/Valet uses the site
+        // certificate and needs the Vite URL to match the secured domain.
         watch: {
             usePolling: true,
             interval: 100,
