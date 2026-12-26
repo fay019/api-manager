@@ -1,7 +1,5 @@
 <?php
 
-use Illuminate\Support\Str;
-
 return [
 
     /*
@@ -244,7 +242,8 @@ return [
     |
     */
 
-    'release_token' => env('LIVEWIRE_RELEASE_TOKEN', Str::random(16)),
+    // Must stay stable between requests (including without a cached config).
+    'release_token' => env('LIVEWIRE_RELEASE_TOKEN', 'a'),
 
     /*
     |---------------------------------------------------------------------------
