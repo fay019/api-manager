@@ -3,6 +3,7 @@
 namespace App\Observers;
 
 use App\Models\Promo;
+use App\Models\User;
 use App\Services\PromoService;
 
 class PromoObserver
@@ -16,7 +17,7 @@ class PromoObserver
         // Si toujours vide (ex: production/seeder), mettre le premier admin par défaut
         if (! $promo->created_by) {
             try {
-                $promo->created_by = \App\Models\User::admins()->first()?->id ?? \App\Models\User::first()?->id ?? 1;
+                $promo->created_by = User::admins()->first()?->id ?? User::first()?->id ?? 1;
             } catch (\Exception $e) {
                 $promo->created_by = 1;
             }

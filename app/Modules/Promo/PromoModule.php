@@ -2,7 +2,11 @@
 
 namespace App\Modules\Promo;
 
+use App\Models\Promo;
 use App\Modules\BaseModule;
+use App\Observers\PromoObserver;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Module Promo - Gestion du système de promotions.
@@ -54,7 +58,7 @@ class PromoModule extends BaseModule
      */
     protected function registerObservers(): void
     {
-        \App\Models\Promo::observe(\App\Observers\PromoObserver::class);
+        Promo::observe(PromoObserver::class);
     }
 
     /**
@@ -73,7 +77,7 @@ class PromoModule extends BaseModule
         $errors = [];
 
         // Vérifier que le modèle existe
-        if (! class_exists(\App\Models\Promo::class)) {
+        if (! class_exists(Promo::class)) {
             $errors[] = 'Model Promo introuvable';
         }
 
@@ -101,10 +105,10 @@ class PromoModule extends BaseModule
     public function clearPromoCache(): void
     {
         try {
-            \Illuminate\Support\Facades\Cache::forget('active_promos');
-            \Illuminate\Support\Facades\Cache::forget('promo_*');
+            Cache::forget('active_promos');
+            Cache::forget('promo_*');
         } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::warning('Could not clear promo cache: '.$e->getMessage());
+            Log::warning('Could not clear promo cache: '.$e->getMessage());
         }
     }
 }

@@ -28,7 +28,7 @@ class ApiKeySeeder extends Seeder
                 $generatedKey = $keyService->generateKey();
                 $keyData = [
                     'api_client_id' => $client->id,
-                    'name' => 'Demo API Key ' . ($i + 1),
+                    'name' => 'Demo API Key '.($i + 1),
                     'key_prefix' => $generatedKey['prefix'],
                     'key_encrypted' => $generatedKey['encrypted'],
                     'is_active' => true,

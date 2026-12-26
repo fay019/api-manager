@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Setup;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Setup\AdminRequest;
+use App\Services\Installation\SetupSession;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -49,7 +50,7 @@ class AdminController extends Controller
      */
     public function index(Request $request): View
     {
-        $setupSession = app(\App\Services\Installation\SetupSession::class);
+        $setupSession = app(SetupSession::class);
 
         \Log::channel('installation')->info('Setup step 5: admin settings');
 
@@ -81,7 +82,7 @@ class AdminController extends Controller
      */
     public function store(AdminRequest $request): RedirectResponse
     {
-        $setupSession = app(\App\Services\Installation\SetupSession::class);
+        $setupSession = app(SetupSession::class);
 
         \Log::channel('installation')->info('Setup step 5: admin settings submitted');
 

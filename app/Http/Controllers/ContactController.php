@@ -77,7 +77,7 @@ class ContactController extends Controller
         $type = $request->input('type') ?? ($client?->type ?? 'person');
 
         // If not authenticated, require name, email and type
-        if (!$client) {
+        if (! $client) {
             $rules['type'] = ['required', 'in:person,company'];
             $rules['email'] = ['required', 'email:rfc,dns', 'max:100'];
 

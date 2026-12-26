@@ -5,6 +5,8 @@ namespace App\Filament\Resources\ApiKeyResource\Pages;
 use App\Filament\Resources\ApiKeyResource;
 use App\Models\ApiKey;
 use App\Services\ApiKeyService;
+use Filament\Actions\Action;
+use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 
@@ -15,7 +17,7 @@ class EditApiKey extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            \Filament\Actions\Action::make('regenerate')
+            Action::make('regenerate')
                 ->label('Régénérer la clé')
                 ->icon('heroicon-m-arrow-path')
                 ->color('warning')
@@ -38,7 +40,7 @@ class EditApiKey extends EditRecord
                         ->body("Voici votre nouvelle clé API :  \n`{$generatedKey['raw']}`  \n\n**Note :** Conservez-la précieusement.")
                         ->persistent()
                         ->actions([
-                            \Filament\Actions\Action::make('copy')
+                            Action::make('copy')
                                 ->label('Copier la clé')
                                 ->color('gray')
                                 ->url('#')
@@ -76,7 +78,7 @@ class EditApiKey extends EditRecord
 
                     $this->refreshFormData(['key_prefix']);
                 }),
-            \Filament\Actions\DeleteAction::make(),
+            DeleteAction::make(),
         ];
     }
 }

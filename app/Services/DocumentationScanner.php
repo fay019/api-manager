@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\DocumentationSetting;
 use Illuminate\Support\Facades\File;
 
 class DocumentationScanner
@@ -58,10 +59,10 @@ class DocumentationScanner
     public static function getMetadata(string $docName): array
     {
         // Get the documentation record from database
-        $doc = \App\Models\DocumentationSetting::where('doc_name', $docName)->first();
+        $doc = DocumentationSetting::where('doc_name', $docName)->first();
 
         // Use database icon if available, otherwise use default
-        $icon = $doc?->icon ?? \App\Models\DocumentationSetting::getDefaultIcon($docName);
+        $icon = $doc?->icon ?? DocumentationSetting::getDefaultIcon($docName);
 
         // Predefined labels and descriptions (static, not in DB)
         $metadata = [
@@ -122,25 +123,25 @@ class DocumentationScanner
         $scanned = self::scan();
 
         foreach ($scanned as $doc) {
-            $existing = \App\Models\DocumentationSetting::where('doc_name', $doc['doc_name'])->first();
+            $existing = DocumentationSetting::where('doc_name', $doc['doc_name'])->first();
 
             if ($existing) {
                 // Update only the path for existing records - preserve is_visible and icon settings
                 $existing->update(['path' => $doc['path']]);
             } else {
                 // Create new record with is_visible = false and default icon
-                \App\Models\DocumentationSetting::create([
+                DocumentationSetting::create([
                     'doc_name' => $doc['doc_name'],
                     'path' => $doc['path'],
                     'is_visible' => false,
-                    'icon' => \App\Models\DocumentationSetting::getDefaultIcon($doc['doc_name']),
+                    'icon' => DocumentationSetting::getDefaultIcon($doc['doc_name']),
                 ]);
             }
         }
 
         // Optionally: remove docs that no longer exist
         $scannedNames = array_column($scanned, 'doc_name');
-        \App\Models\DocumentationSetting::whereNotIn('doc_name', $scannedNames)
+        DocumentationSetting::whereNotIn('doc_name', $scannedNames)
             ->where('doc_name', '!=', 'settings')  // Don't delete the settings entry
             ->delete();
     }

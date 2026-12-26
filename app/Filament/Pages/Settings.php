@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Models\Setting;
+use App\Models\SiteSetting;
 use BackedEnum;
 use Exception;
 use Filament\Forms\Components\TextInput;
@@ -10,6 +11,7 @@ use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Artisan;
 use UnitEnum;
@@ -37,7 +39,7 @@ class Settings extends Page implements HasForms
 
     public function mount(): void
     {
-        $siteSettings = \App\Models\SiteSetting::first();
+        $siteSettings = SiteSetting::first();
         $this->form->fill([
             'site_name' => $siteSettings?->site_name ?? config('app.name'),
             'contact_email' => Setting::get('contact_email'),
@@ -48,14 +50,14 @@ class Settings extends Page implements HasForms
     {
         return $schema
             ->components([
-                \Filament\Schemas\Components\Section::make('Identité Visuelle & SEO')
+                Section::make('Identité Visuelle & SEO')
                     ->schema([
                         TextInput::make('site_name')
                             ->label('Nom du Site (Public)')
                             ->helperText('Ce nom sera utilisé pour les balises SEO, le titre de l\'onglet et les favicons. Il peut être différent du nom système.')
                             ->required(),
                     ]),
-                \Filament\Schemas\Components\Section::make('Contact')
+                Section::make('Contact')
                     ->schema([
                         TextInput::make('contact_email')
                             ->label('Email de Contact')
@@ -73,7 +75,7 @@ class Settings extends Page implements HasForms
             $state = $this->form->getState();
 
             // Sauvegarde dans SiteSetting (pour SEO/Favicons)
-            $siteSettings = \App\Models\SiteSetting::firstOrNew([]);
+            $siteSettings = SiteSetting::firstOrNew([]);
             $siteSettings->site_name = $state['site_name'];
             $siteSettings->save();
 

@@ -11,6 +11,7 @@ use Illuminate\Mail\Mailables\Envelope;
 class ContactReply extends Mailable
 {
     private ?string $avatarUrl = null;
+
     private ?string $avatarInitials = null;
 
     public function __construct(

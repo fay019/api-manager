@@ -4,6 +4,7 @@ namespace App\Filament\Resources\ApiKeyResource\Pages;
 
 use App\Filament\Resources\ApiKeyResource;
 use App\Services\ApiKeyService;
+use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 
@@ -34,7 +35,7 @@ class CreateApiKey extends CreateRecord
             ->body("Voici votre clé API :  \n`{$this->rawKey}`  \n\n**Note :** Conservez-la précieusement, elle ne sera plus affichée par la suite.")
             ->persistent()
             ->actions([
-                \Filament\Actions\Action::make('copy')
+                Action::make('copy')
                     ->label('Copier la clé')
                     ->color('gray')
                     ->url('#')

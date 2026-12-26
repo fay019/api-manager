@@ -4,6 +4,8 @@ namespace App\Services\Installation;
 
 use App\Contracts\Installation\InstallationCheckInterface;
 use App\Models\User;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -186,7 +188,7 @@ class InstallationCheck implements InstallationCheckInterface
     /**
      * {@inheritDoc}
      */
-    public function getInstalledAt(): ?\Carbon\Carbon
+    public function getInstalledAt(): ?Carbon
     {
         $info = $this->getInstallationInfo();
 
@@ -195,7 +197,7 @@ class InstallationCheck implements InstallationCheckInterface
         }
 
         try {
-            return \Carbon\Carbon::parse($info['installed_at']);
+            return Carbon::parse($info['installed_at']);
         } catch (\Exception $e) {
             return null;
         }
@@ -217,7 +219,7 @@ class InstallationCheck implements InstallationCheckInterface
         if ($resetDatabase) {
             try {
                 // Exécuter migrate:reset
-                \Illuminate\Support\Facades\Artisan::call('migrate:reset', ['--force' => true]);
+                Artisan::call('migrate:reset', ['--force' => true]);
             } catch (\Exception $e) {
                 throw new \Exception("Erreur reset DB: {$e->getMessage()}");
             }

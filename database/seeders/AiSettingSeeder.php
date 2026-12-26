@@ -4,7 +4,6 @@ namespace Database\Seeders;
 
 use App\Models\AiSetting;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Crypt;
 
 class AiSettingSeeder extends Seeder
 {

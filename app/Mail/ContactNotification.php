@@ -12,7 +12,9 @@ use Illuminate\Mail\Mailables\Envelope;
 class ContactNotification extends Mailable
 {
     private ContactMessageData $data;
+
     private ?string $avatarUrl = null;
+
     private ?string $avatarInitials = null;
 
     public function __construct(ContactMessage $message)

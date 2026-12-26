@@ -2,8 +2,8 @@
 
 namespace App\Http\Middleware;
 
-use App\Services\Installation\SetupSession;
 use App\Services\Installation\InstallationLock;
+use App\Services\Installation\SetupSession;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
@@ -19,7 +19,7 @@ class SetLocale
         if (in_array($locale, $this->supportedLocales)) {
             App::setLocale($locale);
             config(['app.locale' => $locale]);
-            setcookie('locale_plain', $locale, time() + (86400 * 30), "/");
+            setcookie('locale_plain', $locale, time() + (86400 * 30), '/');
 
             // Persister en session et cookie si nécessaire
             try {

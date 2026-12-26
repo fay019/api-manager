@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -17,7 +18,7 @@ return new class extends Migration
         });
 
         // On migre les données : active -> true, disabled -> false
-        \Illuminate\Support\Facades\DB::table('api_clients')
+        DB::table('api_clients')
             ->where('status', 'disabled')
             ->update(['is_active' => false]);
 
@@ -50,7 +51,7 @@ return new class extends Migration
             $table->string('status')->default('active')->after('name');
         });
 
-        \Illuminate\Support\Facades\DB::table('api_clients')
+        DB::table('api_clients')
             ->where('is_active', false)
             ->update(['status' => 'disabled']);
 

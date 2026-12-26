@@ -2,6 +2,8 @@
 
 namespace App\Contracts\Installation;
 
+use Carbon\Carbon;
+
 /**
  * Interface pour vérifier l'état d'installation de l'application.
  *
@@ -59,9 +61,9 @@ interface InstallationCheckInterface
     /**
      * Récupère la date d'installation.
      *
-     * @return \Carbon\Carbon|null Timestamp d'installation, ou null
+     * @return Carbon|null Timestamp d'installation, ou null
      */
-    public function getInstalledAt(): ?\Carbon\Carbon;
+    public function getInstalledAt(): ?Carbon;
 
     /**
      * Réinitialise l'installation (DANGER: pour testing seulement).

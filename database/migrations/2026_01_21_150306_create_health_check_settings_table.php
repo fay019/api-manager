@@ -21,7 +21,7 @@ return new class extends Migration
         });
 
         // Insert default row
-        \DB::table('health_check_settings')->insert([
+        DB::table('health_check_settings')->insert([
             'cache_enabled' => true,
             'logs_enabled' => true,
             'disk_space_enabled' => true,

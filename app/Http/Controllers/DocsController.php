@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\AppSettingService;
 use Illuminate\Routing\Controller;
+use League\CommonMark\GithubFlavoredMarkdownConverter;
 
 class DocsController extends Controller
 {
@@ -46,7 +47,7 @@ class DocsController extends Controller
         $markdownContent = file_get_contents($filePath);
 
         // Convert Markdown to HTML
-        $converter = new \League\CommonMark\GithubFlavoredMarkdownConverter([
+        $converter = new GithubFlavoredMarkdownConverter([
             'html_input' => 'strip',
             'allow_unsafe_links' => false,
             'max_nesting_level' => 100,

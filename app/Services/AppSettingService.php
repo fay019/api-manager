@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Models\DocumentationSetting;
 use App\Services\Installation\InstallationLock;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Log;
 
 class AppSettingService
 {
@@ -113,11 +115,11 @@ class AppSettingService
             }
 
             // 6. Clear caches
-            \Illuminate\Support\Facades\Artisan::call('optimize:clear');
+            Artisan::call('optimize:clear');
 
             return true;
         } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error('Application Reset Failed: '.$e->getMessage());
+            Log::error('Application Reset Failed: '.$e->getMessage());
 
             return false;
         }
