@@ -9,6 +9,7 @@ use App\Models\Promo;
 use App\Observers\PromoObserver;
 use App\Services\Installation\EnvManager;
 use App\Services\Installation\InstallationCheck;
+use App\Services\Installation\InstallationLock;
 use App\Services\Installation\RequirementsChecker;
 use App\Services\Installation\SetupSession;
 use Filament\Support\Facades\FilamentView;
@@ -60,8 +61,11 @@ class AppServiceProvider extends ServiceProvider
 
         // Auto-inject SEO meta
         view()->composer('*', function ($view) {
-            // Only inject if not in admin or docs
-            if (Str::startsWith(request()->path(), ['admin', 'docs'])) {
+            // Never query the database before installation or for internal pages.
+            if (
+                ! app(InstallationLock::class)->exists()
+                || Str::startsWith(request()->path(), ['admin', 'docs', 'setup'])
+            ) {
                 return;
             }
 

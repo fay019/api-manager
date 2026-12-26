@@ -24,7 +24,27 @@ class SeoService
             return null;
         }
 
-        return $existing ?? $this->createAuto($url, $locale);
+        if ($existing !== null) {
+            return $existing;
+        }
+
+        if (! $this->shouldAutoGenerate($url)) {
+            return null;
+        }
+
+        return $this->createAuto($url, $locale);
+    }
+
+    private function shouldAutoGenerate(string $url): bool
+    {
+        $routeName = request()->route()?->getName();
+
+        if (! is_string($routeName) || $routeName === '') {
+            return false;
+        }
+
+        return $url === request()->path()
+            && in_array($routeName, config('seo.auto_generate_routes', []), true);
     }
 
     private function createAuto(string $url, string $locale): SeoMeta
