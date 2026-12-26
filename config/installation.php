@@ -1,5 +1,20 @@
 <?php
 
+use App\Installation\Steps\AssetsStep;
+use App\Installation\Steps\CheckRequirementsStep;
+use App\Installation\Steps\DatabaseStep;
+use App\Installation\Steps\EnvironmentStep;
+use App\Installation\Steps\HealthCheckStep;
+use App\Installation\Steps\ModulesStep;
+use App\Installation\Steps\PublishConfigStep;
+use App\Installation\Steps\SeedersStep;
+use App\Installation\Steps\StorageStep;
+use Database\Seeders\AdminUserSeeder;
+use Database\Seeders\ApiClientSeeder;
+use Database\Seeders\AppSettingSeeder;
+use Database\Seeders\DocumentationSettingSeeder;
+use Database\Seeders\PromoSeeder;
+
 return [
     /*
     |--------------------------------------------------------------------------
@@ -15,6 +30,10 @@ return [
 
     'lock_file' => env('INSTALLATION_LOCK_FILE', 'storage/app/installed.lock'),
 
+    'env_file' => env('INSTALLATION_ENV_FILE'),
+    'env_example_file' => env('INSTALLATION_ENV_EXAMPLE_FILE'),
+    'env_backup_dir' => env('INSTALLATION_ENV_BACKUP_DIR'),
+
     /*
     |--------------------------------------------------------------------------
     | Installation Steps
@@ -26,47 +45,47 @@ return [
     */
     'steps' => [
         'requirements' => [
-            'class' => \App\Installation\Steps\CheckRequirementsStep::class,
+            'class' => CheckRequirementsStep::class,
             'description' => 'Vérification des prérequis système',
             'critical' => true,
         ],
         'environment' => [
-            'class' => \App\Installation\Steps\EnvironmentStep::class,
+            'class' => EnvironmentStep::class,
             'description' => 'Configuration de l\'environnement',
             'critical' => true,
         ],
         'config' => [
-            'class' => \App\Installation\Steps\PublishConfigStep::class,
+            'class' => PublishConfigStep::class,
             'description' => 'Publication des fichiers de configuration',
             'critical' => false,
         ],
         'database' => [
-            'class' => \App\Installation\Steps\DatabaseStep::class,
+            'class' => DatabaseStep::class,
             'description' => 'Exécution des migrations de base de données',
             'critical' => true,
         ],
         'modules' => [
-            'class' => \App\Installation\Steps\ModulesStep::class,
+            'class' => ModulesStep::class,
             'description' => 'Initialisation et découverte des modules',
             'critical' => true,
         ],
         'seeders' => [
-            'class' => \App\Installation\Steps\SeedersStep::class,
+            'class' => SeedersStep::class,
             'description' => 'Remplissage de la base de données avec les données initiales',
             'critical' => false,
         ],
         'storage' => [
-            'class' => \App\Installation\Steps\StorageStep::class,
+            'class' => StorageStep::class,
             'description' => 'Configuration des répertoires de stockage',
             'critical' => true,
         ],
         'assets' => [
-            'class' => \App\Installation\Steps\AssetsStep::class,
+            'class' => AssetsStep::class,
             'description' => 'Compilation des assets front-end',
             'critical' => false,
         ],
         'health' => [
-            'class' => \App\Installation\Steps\HealthCheckStep::class,
+            'class' => HealthCheckStep::class,
             'description' => 'Vérification de la santé de l\'application',
             'critical' => true,
         ],
@@ -113,15 +132,15 @@ return [
         'skip_in_production' => true,
         'seeders' => [
             'development' => [
-                \Database\Seeders\AdminUserSeeder::class,
-                \Database\Seeders\ApiClientSeeder::class,
-                \Database\Seeders\PromoSeeder::class,
-                \Database\Seeders\AppSettingSeeder::class,
-                \Database\Seeders\DocumentationSettingSeeder::class,
+                AdminUserSeeder::class,
+                ApiClientSeeder::class,
+                PromoSeeder::class,
+                AppSettingSeeder::class,
+                DocumentationSettingSeeder::class,
             ],
             'production' => [
-                \Database\Seeders\AdminUserSeeder::class,
-                \Database\Seeders\AppSettingSeeder::class,
+                AdminUserSeeder::class,
+                AppSettingSeeder::class,
             ],
         ],
     ],

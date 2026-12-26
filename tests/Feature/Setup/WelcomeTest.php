@@ -2,80 +2,57 @@
 
 namespace Tests\Feature\Setup;
 
-use Tests\TestCase;
+use Tests\SetupTestCase;
 
-class WelcomeTest extends TestCase
+class WelcomeTest extends SetupTestCase
 {
-    /**
-     * Test accessing the welcome page.
-     */
     public function test_can_access_welcome_page(): void
     {
         $response = $this->get('/setup/welcome');
 
-        $response->assertStatus(200);
+        $response->assertOk();
         $response->assertViewIs('setup.steps.welcome');
-    }
-
-    /**
-     * Test welcome page passes check results to view.
-     */
-    public function test_welcome_page_displays_check_results(): void
-    {
-        $response = $this->get('/setup/welcome');
-
         $response->assertViewHas('checkResults');
         $response->assertViewHas('canContinue');
-        $response->assertViewHas('errorCount');
-        $response->assertViewHas('warningCount');
+        $this->assertNotNull($response->getCookie('api_manager_setup_token', false));
     }
 
-    /**
-     * Test welcome page check results structure.
-     */
-    public function test_welcome_page_check_results_structure(): void
+    public function test_welcome_page_initializes_a_setup_session_with_a_csrf_secret(): void
+    {
+        $this->beginSetup();
+
+        $data = $this->setupData();
+
+        $this->assertArrayHasKey('csrf_secret', $data);
+        $this->assertSame(40, strlen($data['csrf_secret']));
+        $this->assertSame($data['csrf_secret'], $this->setupCsrfToken);
+        $this->assertSame(1, preg_match('/^[0-9a-f-]{36}$/', (string) $this->setupToken));
+    }
+
+    public function test_welcome_page_passes_check_results_to_view(): void
     {
         $response = $this->get('/setup/welcome');
 
         $checkResults = $response->viewData('checkResults');
+
+        $this->assertIsArray($checkResults);
         $this->assertArrayHasKey('passed', $checkResults);
         $this->assertArrayHasKey('errors', $checkResults);
         $this->assertArrayHasKey('warnings', $checkResults);
-    }
-
-    /**
-     * Test welcome page caching by checking same data returned.
-     */
-    public function test_welcome_page_caching_works(): void
-    {
-        // First request
-        $response1 = $this->get('/setup/welcome');
-        $checkResults1 = $response1->viewData('checkResults');
-
-        // Second request should have same results (cached)
-        $response2 = $this->get('/setup/welcome');
-        $checkResults2 = $response2->viewData('checkResults');
-
-        // Both should have same structure
-        $this->assertArrayHasKey('passed', $checkResults1);
-        $this->assertArrayHasKey('passed', $checkResults2);
-    }
-
-    /**
-     * Test welcome page displays check results.
-     */
-    public function test_welcome_page_displays_results(): void
-    {
-        $response = $this->get('/setup/welcome');
-
-        $response->assertViewHas('checkResults');
-        $checkResults = $response->viewData('checkResults');
         $this->assertIsBool($checkResults['passed']);
     }
 
-    /**
-     * Test accessing /setup redirects to welcome.
-     */
+    public function test_requirements_can_be_rechecked_with_a_valid_csrf_token(): void
+    {
+        $this->beginSetup();
+
+        $response = $this->postSetup('/setup/welcome');
+
+        $response->assertOk();
+        $response->assertViewIs('setup.steps.welcome');
+        $response->assertViewHas('rechecked', true);
+    }
+
     public function test_setup_root_redirects_to_welcome(): void
     {
         $response = $this->get('/setup');

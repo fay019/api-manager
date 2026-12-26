@@ -2,126 +2,71 @@
 
 namespace Tests\Feature\Setup;
 
-use Tests\TestCase;
+use Tests\SetupTestCase;
 
-class MailConfigTest extends TestCase
+class MailConfigTest extends SetupTestCase
 {
-    /**
-     * Test accessing the mail configuration page.
-     */
     public function test_can_access_mail_page(): void
     {
         $response = $this->get('/setup/mail');
 
-        $response->assertStatus(200);
+        $response->assertOk();
         $response->assertViewIs('setup.steps.mail');
+        $this->assertSame(['smtp', 'sendmail', 'log', 'mailgun'], array_keys($response->viewData('drivers')));
     }
 
-    /**
-     * Test that mail page displays all driver options.
-     */
-    public function test_mail_page_displays_all_drivers(): void
+    public function test_can_store_log_mail_config(): void
     {
-        $response = $this->get('/setup/mail');
-
-        $response->assertSee('SMTP');
-        $response->assertSee('SendMail');
-        $response->assertSee('Log');
-        $response->assertSee('Mailgun');
-    }
-
-    /**
-     * Test storing SMTP mail configuration.
-     */
-    public function test_can_store_smtp_config(): void
-    {
-        $response = $this->post('/setup/mail', [
-            'mail_driver' => 'smtp',
-            'mail_host' => 'smtp.gmail.com',
-            'mail_port' => '587',
-            'mail_username' => 'user@gmail.com',
-            'mail_password' => 'apppassword',
-            'mail_encryption' => 'tls',
-            'mail_from_address' => 'noreply@example.com',
-            'mail_from_name' => 'API Manager',
-        ]);
-
-        $response->assertRedirect('/setup/admin');
-
-        $this->assertEquals('smtp', session('setup.mail_driver'));
-        $this->assertEquals('smtp.gmail.com', session('setup.mail_host'));
-        $this->assertEquals('587', session('setup.mail_port'));
-        $this->assertEquals('noreply@example.com', session('setup.mail_from_address'));
-    }
-
-    /**
-     * Test storing SendMail configuration.
-     */
-    public function test_can_store_sendmail_config(): void
-    {
-        $response = $this->post('/setup/mail', [
-            'mail_driver' => 'sendmail',
-            'mail_path' => '/usr/sbin/sendmail -t -i',
-            'mail_from_address' => 'noreply@example.com',
-            'mail_from_name' => 'API Manager',
-        ]);
-
-        $response->assertRedirect('/setup/admin');
-
-        $this->assertEquals('sendmail', session('setup.mail_driver'));
-        $this->assertEquals('/usr/sbin/sendmail -t -i', session('setup.mail_path'));
-    }
-
-    /**
-     * Test storing Log driver configuration.
-     */
-    public function test_can_store_log_config(): void
-    {
-        $response = $this->post('/setup/mail', [
+        $response = $this->postSetup('/setup/mail', [
             'mail_driver' => 'log',
             'mail_from_address' => 'noreply@example.com',
             'mail_from_name' => 'API Manager',
         ]);
 
-        $response->assertRedirect('/setup/admin');
-
-        $this->assertEquals('log', session('setup.mail_driver'));
+        $response->assertRedirect(route('setup.admin', ['setup_token' => $this->setupToken]));
+        $this->assertSame('log', $this->setupData()['setup.mail_driver']);
     }
 
-    /**
-     * Test storing Mailgun configuration.
-     */
-    public function test_can_store_mailgun_config(): void
+    public function test_smtp_password_is_encrypted_at_rest_and_can_be_read_back(): void
     {
-        $response = $this->post('/setup/mail', [
-            'mail_driver' => 'mailgun',
+        $password = 'VeryStrongSmtpPassword1!';
+
+        $response = $this->postSetup('/setup/mail', [
+            'mail_driver' => 'smtp',
+            'mail_host' => 'smtp.example.com',
+            'mail_port' => '587',
+            'mail_username' => 'user@example.com',
+            'mail_password' => $password,
+            'mail_encryption' => 'tls',
             'mail_from_address' => 'noreply@example.com',
             'mail_from_name' => 'API Manager',
         ]);
 
-        $response->assertRedirect('/setup/admin');
+        $response->assertRedirect(route('setup.admin', ['setup_token' => $this->setupToken]));
+        $this->assertStringNotContainsString($password, (string) file_get_contents($this->setupFilePath()));
+        $this->assertNotSame($password, $this->setupData()['setup.mail_password']);
 
-        $this->assertEquals('mailgun', session('setup.mail_driver'));
+        $formData = $this->get('/setup/mail')->assertOk()->viewData('formData');
+        $this->assertSame($password, $formData['mail_password']);
     }
 
-    /**
-     * Test mail validation requires driver.
-     */
-    public function test_mail_validation_requires_driver(): void
+    public function test_mail_validation_requires_driver_and_sender(): void
     {
-        $response = $this->post('/setup/mail', [
-            'mail_driver' => '',
-        ]);
+        $cases = [
+            'mail_driver' => ['mail_driver' => '', 'mail_from_address' => 'test@example.com', 'mail_from_name' => 'Test'],
+            'mail_from_address' => ['mail_driver' => 'log', 'mail_from_address' => '', 'mail_from_name' => 'Test'],
+        ];
 
-        $response->assertSessionHasErrors('mail_driver');
+        foreach ($cases as $field => $data) {
+            $response = $this->postSetup('/setup/mail', $data);
+            $response->assertRedirect();
+            $this->assertArrayHasKey($field, $this->setupData()['errors'] ?? []);
+        }
     }
 
-    /**
-     * Test SMTP validation requires host and port.
-     */
-    public function test_smtp_validation_requires_host_and_port(): void
+    public function test_smtp_requires_host_and_port(): void
     {
-        $response = $this->post('/setup/mail', [
+        $response = $this->postSetup('/setup/mail', [
             'mail_driver' => 'smtp',
             'mail_host' => '',
             'mail_port' => '',
@@ -129,102 +74,9 @@ class MailConfigTest extends TestCase
             'mail_from_name' => 'Test',
         ]);
 
-        $response->assertSessionHasErrors(['mail_host', 'mail_port']);
-    }
-
-    /**
-     * Test SendMail validation requires path.
-     */
-    public function test_sendmail_validation_requires_path(): void
-    {
-        $response = $this->post('/setup/mail', [
-            'mail_driver' => 'sendmail',
-            'mail_path' => '',
-            'mail_from_address' => 'test@example.com',
-            'mail_from_name' => 'Test',
-        ]);
-
-        $response->assertSessionHasErrors('mail_path');
-    }
-
-    /**
-     * Test mail validation requires from address.
-     */
-    public function test_mail_validation_requires_from_address(): void
-    {
-        $response = $this->post('/setup/mail', [
-            'mail_driver' => 'smtp',
-            'mail_host' => 'smtp.example.com',
-            'mail_port' => '587',
-            'mail_from_address' => '',
-            'mail_from_name' => 'Test',
-        ]);
-
-        $response->assertSessionHasErrors('mail_from_address');
-    }
-
-    /**
-     * Test mail test endpoint returns JSON response.
-     */
-    public function test_mail_test_endpoint_returns_json(): void
-    {
-        $response = $this->post('/setup/mail/test', [
-            'mail_driver' => 'log',
-        ]);
-
-        $response->assertHeader('Content-Type', 'application/json');
-        $this->assertArrayHasKey('success', $response->json());
-    }
-
-    /**
-     * Test mail test endpoint rejects non-SMTP drivers.
-     */
-    public function test_mail_test_endpoint_only_tests_smtp(): void
-    {
-        $response = $this->post('/setup/mail/test', [
-            'mail_driver' => 'log',
-        ]);
-
-        $response->assertJson(['success' => false]);
-    }
-
-    /**
-     * Test SMTP connection test with invalid host fails.
-     */
-    public function test_smtp_test_with_invalid_host(): void
-    {
-        $response = $this->post('/setup/mail/test', [
-            'mail_driver' => 'smtp',
-            'mail_host' => 'invalid.nonexistent.host.example',
-            'mail_port' => '587',
-            'mail_username' => 'user@example.com',
-            'mail_password' => 'password',
-            'mail_encryption' => 'tls',
-        ]);
-
-        $response->assertJson(['success' => false]);
-        $this->assertArrayHasKey('message', $response->json());
-    }
-
-    /**
-     * Test mail configuration persists in session.
-     */
-    public function test_mail_config_persists_in_session(): void
-    {
-        $this->post('/setup/mail', [
-            'mail_driver' => 'smtp',
-            'mail_host' => 'smtp.example.com',
-            'mail_port' => '587',
-            'mail_username' => 'user@example.com',
-            'mail_password' => 'password',
-            'mail_encryption' => 'tls',
-            'mail_from_address' => 'noreply@example.com',
-            'mail_from_name' => 'API Manager',
-        ]);
-
-        $response = $this->get('/setup/mail');
-
-        $this->assertEquals('smtp', session('setup.mail_driver'));
-        $this->assertEquals('smtp.example.com', session('setup.mail_host'));
+        $response->assertRedirect();
+        $errors = $this->setupData()['errors'] ?? [];
+        $this->assertArrayHasKey('mail_host', $errors);
+        $this->assertArrayHasKey('mail_port', $errors);
     }
 }

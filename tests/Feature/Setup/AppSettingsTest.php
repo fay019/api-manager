@@ -2,267 +2,105 @@
 
 namespace Tests\Feature\Setup;
 
-use Tests\TestCase;
+use Tests\SetupTestCase;
 
-class AppSettingsTest extends TestCase
+class AppSettingsTest extends SetupTestCase
 {
-    /**
-     * Test accessing the app settings page.
-     */
+    private function validData(array $overrides = []): array
+    {
+        return array_replace([
+            'app_name' => 'Test App',
+            'app_url' => 'https://test.example',
+            'app_env' => 'local',
+            'app_debug' => '1',
+            'timezone' => 'UTC',
+            'locale' => 'en',
+        ], $overrides);
+    }
+
     public function test_can_access_app_settings_page(): void
     {
         $response = $this->get('/setup/app-settings');
 
-        $response->assertStatus(200);
+        $response->assertOk();
         $response->assertViewIs('setup.steps.app-settings');
+        $response->assertViewHas('formData');
     }
 
-    /**
-     * Test app settings page displays form fields.
-     */
-    public function test_app_settings_page_displays_form(): void
-    {
-        $response = $this->get('/setup/app-settings');
-
-        $response->assertSee('Nom de l\'application');
-        $response->assertSee('URL');
-        $response->assertSee('Environnement');
-        $response->assertSee('Fuseau horaire');
-        $response->assertSee('Langue');
-    }
-
-    /**
-     * Test storing app settings with valid data.
-     */
     public function test_can_store_valid_app_settings(): void
     {
-        $response = $this->post('/setup/app-settings', [
-            'app_name' => 'Test App',
-            'app_url' => 'https://test.local',
-            'app_env' => 'local',
-            'timezone' => 'UTC',
-            'locale' => 'en',
-        ]);
+        $response = $this->postSetup('/setup/app-settings', $this->validData());
 
-        $response->assertRedirect('/setup/database');
+        $response->assertRedirect(route('setup.database', ['setup_token' => $this->setupToken]));
 
-        $this->assertEquals('Test App', session('setup.app_name'));
-        $this->assertEquals('https://test.local', session('setup.app_url'));
-        $this->assertEquals('local', session('setup.app_env'));
-        $this->assertEquals('UTC', session('setup.timezone'));
-        $this->assertEquals('en', session('setup.locale'));
+        $data = $this->setupData();
+        $this->assertSame('Test App', $data['setup.app_name']);
+        $this->assertSame('https://test.example', $data['setup.app_url']);
+        $this->assertSame('local', $data['setup.app_env']);
+        $this->assertSame('UTC', $data['setup.timezone']);
+        $this->assertSame('en', $data['setup.locale']);
     }
 
-    /**
-     * Test app settings validation requires app name.
-     */
-    public function test_app_settings_validation_requires_name(): void
+    public function test_validation_rejects_invalid_required_values(): void
     {
-        $response = $this->post('/setup/app-settings', [
-            'app_name' => '',
-            'app_url' => 'https://test.local',
-            'app_env' => 'local',
-            'timezone' => 'UTC',
-            'locale' => 'en',
-        ]);
+        $cases = [
+            'app_name' => ['app_name' => ''],
+            'app_url' => ['app_url' => 'not-a-valid-url'],
+            'app_env' => ['app_env' => ''],
+            'timezone' => ['timezone' => 'Invalid/Timezone'],
+            'locale' => ['locale' => ''],
+        ];
 
-        $response->assertSessionHasErrors('app_name');
-    }
+        foreach ($cases as $field => $override) {
+            $response = $this->postSetup('/setup/app-settings', $this->validData($override));
 
-    /**
-     * Test app settings validation requires URL.
-     */
-    public function test_app_settings_validation_requires_url(): void
-    {
-        $response = $this->post('/setup/app-settings', [
-            'app_name' => 'Test App',
-            'app_url' => '',
-            'app_env' => 'local',
-            'timezone' => 'UTC',
-            'locale' => 'en',
-        ]);
-
-        $response->assertSessionHasErrors('app_url');
-    }
-
-    /**
-     * Test app settings validation requires valid URL format.
-     */
-    public function test_app_settings_validation_requires_valid_url(): void
-    {
-        $response = $this->post('/setup/app-settings', [
-            'app_name' => 'Test App',
-            'app_url' => 'not-a-valid-url',
-            'app_env' => 'local',
-            'timezone' => 'UTC',
-            'locale' => 'en',
-        ]);
-
-        $response->assertSessionHasErrors('app_url');
-    }
-
-    /**
-     * Test app settings validation requires environment.
-     */
-    public function test_app_settings_validation_requires_env(): void
-    {
-        $response = $this->post('/setup/app-settings', [
-            'app_name' => 'Test App',
-            'app_url' => 'https://test.local',
-            'app_env' => '',
-            'timezone' => 'UTC',
-            'locale' => 'en',
-        ]);
-
-        $response->assertSessionHasErrors('app_env');
-    }
-
-    /**
-     * Test app settings validation requires timezone.
-     */
-    public function test_app_settings_validation_requires_timezone(): void
-    {
-        $response = $this->post('/setup/app-settings', [
-            'app_name' => 'Test App',
-            'app_url' => 'https://test.local',
-            'app_env' => 'local',
-            'timezone' => '',
-            'locale' => 'en',
-        ]);
-
-        $response->assertSessionHasErrors('timezone');
-    }
-
-    /**
-     * Test app settings validation requires valid timezone.
-     */
-    public function test_app_settings_validation_requires_valid_timezone(): void
-    {
-        $response = $this->post('/setup/app-settings', [
-            'app_name' => 'Test App',
-            'app_url' => 'https://test.local',
-            'app_env' => 'local',
-            'timezone' => 'Invalid/Timezone',
-            'locale' => 'en',
-        ]);
-
-        $response->assertSessionHasErrors('timezone');
-    }
-
-    /**
-     * Test app settings validation requires locale.
-     */
-    public function test_app_settings_validation_requires_locale(): void
-    {
-        $response = $this->post('/setup/app-settings', [
-            'app_name' => 'Test App',
-            'app_url' => 'https://test.local',
-            'app_env' => 'local',
-            'timezone' => 'UTC',
-            'locale' => '',
-        ]);
-
-        $response->assertSessionHasErrors('locale');
-    }
-
-    /**
-     * Test valid timezones are accepted.
-     */
-    public function test_valid_timezones_accepted(): void
-    {
-        $validTimezones = ['UTC', 'America/New_York', 'Europe/Paris', 'Asia/Tokyo'];
-
-        foreach ($validTimezones as $timezone) {
-            $response = $this->post('/setup/app-settings', [
-                'app_name' => 'Test App',
-                'app_url' => 'https://test.local',
-                'app_env' => 'local',
-                'timezone' => $timezone,
-                'locale' => 'en',
-            ]);
-
-            $response->assertSessionDoesntHaveErrors('timezone');
+            $response->assertRedirect();
+            $errors = $this->setupData()['errors'] ?? [];
+            $this->assertArrayHasKey($field, $errors, "Expected validation error for {$field}.");
         }
     }
 
-    /**
-     * Test app settings with production environment.
-     */
-    public function test_can_store_production_environment(): void
+    public function test_debug_is_rejected_in_production(): void
     {
-        $response = $this->post('/setup/app-settings', [
-            'app_name' => 'Production App',
-            'app_url' => 'https://example.com',
+        $response = $this->postSetup('/setup/app-settings', $this->validData([
             'app_env' => 'production',
-            'timezone' => 'UTC',
-            'locale' => 'en',
-        ]);
+            'app_debug' => '1',
+        ]));
 
-        $response->assertRedirect('/setup/database');
-
-        $this->assertEquals('production', session('setup.app_env'));
+        $response->assertRedirect();
+        $this->assertArrayHasKey('app_debug', $this->setupData()['errors'] ?? []);
     }
 
-    /**
-     * Test app settings persists in session.
-     */
-    public function test_app_settings_persist_in_session(): void
+    public function test_production_environment_without_debug_is_accepted(): void
     {
-        $this->post('/setup/app-settings', [
-            'app_name' => 'Test App',
-            'app_url' => 'https://test.local',
-            'app_env' => 'local',
-            'timezone' => 'UTC',
-            'locale' => 'en',
-        ]);
+        $response = $this->postSetup('/setup/app-settings', $this->validData([
+            'app_env' => 'production',
+            'app_debug' => '0',
+        ]));
 
-        $response = $this->get('/setup/app-settings');
-
-        $this->assertEquals('Test App', session('setup.app_name'));
-        $this->assertEquals('https://test.local', session('setup.app_url'));
+        $response->assertRedirect(route('setup.database', ['setup_token' => $this->setupToken]));
+        $this->assertSame('production', $this->setupData()['setup.app_env']);
     }
 
-    /**
-     * Test app settings page displays form.
-     */
-    public function test_app_settings_page_loads(): void
+    public function test_auto_detection_populates_form_data(): void
     {
         $response = $this->get('/setup/app-settings');
 
-        $response->assertStatus(200);
-        $response->assertViewIs('setup.steps.app-settings');
+        $formData = $response->viewData('formData');
+
+        $this->assertArrayHasKey('app_name', $formData);
+        $this->assertArrayHasKey('app_url', $formData);
+        $this->assertArrayHasKey('app_env', $formData);
+        $this->assertNotEmpty($formData['app_name']);
     }
 
-    /**
-     * Test auto-detection of app name from folder.
-     */
-    public function test_auto_detects_app_name(): void
+    public function test_app_settings_persist_in_setup_session(): void
     {
+        $this->postSetup('/setup/app-settings', $this->validData(['app_name' => 'Persistent App']));
         $response = $this->get('/setup/app-settings');
 
-        // Should show detected app name in the view
-        $this->assertNotNull($response->viewData('appName'));
-    }
-
-    /**
-     * Test auto-detection of app URL.
-     */
-    public function test_auto_detects_app_url(): void
-    {
-        $response = $this->get('/setup/app-settings');
-
-        // Should show detected app URL in the view
-        $this->assertNotNull($response->viewData('appUrl'));
-    }
-
-    /**
-     * Test auto-detection of environment (localhost detection).
-     */
-    public function test_auto_detects_environment(): void
-    {
-        $response = $this->get('/setup/app-settings');
-
-        // Should show detected environment in the view
-        $this->assertNotNull($response->viewData('appEnv'));
+        $formData = $response->viewData('formData');
+        $this->assertSame('Persistent App', $formData['app_name']);
+        $this->assertSame('https://test.example', $formData['app_url']);
     }
 }

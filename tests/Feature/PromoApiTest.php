@@ -6,13 +6,10 @@ use App\Enums\PromoStatus;
 use App\Models\ApiClient;
 use App\Models\Promo;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class PromoApiTest extends TestCase
 {
-    use RefreshDatabase;
-
     public function test_promo_api_returns_new_display_fields(): void
     {
         $user = User::factory()->create();

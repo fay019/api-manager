@@ -2,7 +2,9 @@
 
 namespace Tests\Unit\Services\Installation;
 
+use App\Models\User;
 use App\Services\Installation\InstallationCheck;
+use Carbon\Carbon;
 use Tests\TestCase;
 
 class InstallationCheckTest extends TestCase
@@ -12,7 +14,8 @@ class InstallationCheckTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->checker = new InstallationCheck;
+        $this->checker = app(InstallationCheck::class);
+        User::factory()->create(['is_admin' => true]);
     }
 
     /**
@@ -81,7 +84,7 @@ class InstallationCheckTest extends TestCase
     {
         $result = $this->checker->getInstalledAt();
 
-        $this->assertTrue($result === null || $result instanceof \Carbon\Carbon);
+        $this->assertTrue($result === null || $result instanceof Carbon);
     }
 
     /**
@@ -127,6 +130,8 @@ class InstallationCheckTest extends TestCase
      */
     public function test_installation_info_has_expected_keys(): void
     {
+        $this->checker->createLock();
+
         if ($this->checker->isInstalled()) {
             $info = $this->checker->getInstallationInfo();
 

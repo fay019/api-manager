@@ -158,7 +158,7 @@ class EnvManagerTest extends TestCase
     {
         $result = $this->manager->backup();
 
-        $this->assertStringEndsWith('.backup', $result);
+        $this->assertStringContainsString('.env.backup-', $result);
     }
 
     /**

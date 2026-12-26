@@ -60,16 +60,28 @@ class EnvManager implements EnvManagerInterface
      *
      * Le constructeur établit les chemins et prépare les répertoires.
      */
-    public function __construct()
-    {
-        $this->envPath = base_path('.env');
-        $this->envExamplePath = base_path('.env.example');
-        $this->backupDir = storage_path('app/backups');
+    public function __construct(
+        ?string $envPath = null,
+        ?string $envExamplePath = null,
+        ?string $backupDir = null,
+    ) {
+        $this->envPath = $this->resolvePath($envPath ?: config('installation.env_file') ?: base_path('.env'));
+        $this->envExamplePath = $this->resolvePath(
+            $envExamplePath ?: config('installation.env_example_file') ?: base_path('.env.example'),
+        );
+        $this->backupDir = $this->resolvePath(
+            $backupDir ?: config('installation.env_backup_dir') ?: storage_path('app/backups'),
+        );
 
         // Créer répertoire backups s'il n'existe pas
         if (! is_dir($this->backupDir)) {
             @mkdir($this->backupDir, 0755, true);
         }
+    }
+
+    private function resolvePath(string $path): string
+    {
+        return str_starts_with($path, DIRECTORY_SEPARATOR) ? $path : base_path($path);
     }
 
     /**

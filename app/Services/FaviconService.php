@@ -9,9 +9,9 @@ class FaviconService
 {
     protected string $outputPath;
 
-    public function __construct()
+    public function __construct(?string $outputPath = null)
     {
-        $this->outputPath = public_path('favicon');
+        $this->outputPath = $outputPath ?: public_path('favicon');
     }
 
     public function generateFromSource(string $sourcePath, bool $rounded = false): void

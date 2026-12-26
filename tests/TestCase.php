@@ -2,45 +2,62 @@
 
 namespace Tests;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 
 abstract class TestCase extends BaseTestCase
 {
+    use RefreshDatabase;
+
     /**
-     * Setup before ANY tests run.
-     * Creates .env from .env.example BEFORE PHPUnit bootstraps the app.
+     * Whether the test application starts in the installed state.
+     * Setup-wizard tests override this property.
      */
-    public static function setUpBeforeClass(): void
+    protected bool $appInstalled = true;
+
+    protected function setUp(): void
     {
-        parent::setUpBeforeClass();
+        $testingRoot = dirname(__DIR__).'/storage/framework/testing';
+        $setupPath = $testingRoot.'/setup';
+        $lockPath = $testingRoot.'/installed.lock';
+        $envPath = $testingRoot.'/.env';
+        $backupPath = $testingRoot.'/backups';
 
-        // Create .env from .env.example before app bootstrap
-        $basePath = dirname(__DIR__);
-        $envPath = $basePath.'/.env';
-        $examplePath = $basePath.'/.env.example';
+        $this->ensureDirectory($testingRoot);
+        $this->ensureDirectory($setupPath);
+        $this->ensureDirectory($backupPath);
+        copy(dirname(__DIR__).'/.env.example', $envPath);
 
-        // If .env doesn't exist, create it from .env.example
-        if (! file_exists($envPath)) {
-            if (file_exists($examplePath)) {
-                copy($examplePath, $envPath);
+        foreach (glob($backupPath.'/*') ?: [] as $file) {
+            if (is_file($file)) {
+                @unlink($file);
             }
+        }
+
+        foreach (glob($setupPath.'/*') ?: [] as $file) {
+            if (is_file($file)) {
+                @unlink($file);
+            }
+        }
+
+        if ($this->appInstalled) {
+            file_put_contents($lockPath, json_encode([
+                'installed_at' => date(DATE_ATOM),
+                'version' => 'test',
+            ]));
         } else {
-            // .env exists - ensure it has a valid APP_KEY
-            $content = file_get_contents($envPath);
-            if (! preg_match('/^APP_KEY=base64:/', $content)) {
-                // APP_KEY is missing or empty - add one from .env.example
-                if (file_exists($examplePath)) {
-                    $exampleContent = file_get_contents($examplePath);
-                    if (preg_match('/^APP_KEY=base64:(.+?)$/m', $exampleContent, $matches)) {
-                        $content = preg_replace('/^APP_KEY=.*$/m', 'APP_KEY='.$matches[0], $content);
-                        if ($content === null) {
-                            // No APP_KEY line found, add it
-                            $content = 'APP_KEY='.$matches[0]."\n".$content;
-                        }
-                        file_put_contents($envPath, $content);
-                    }
-                }
-            }
+            @unlink($lockPath);
+        }
+
+        parent::setUp();
+
+        $this->withoutVite();
+    }
+
+    private function ensureDirectory(string $path): void
+    {
+        if (! is_dir($path)) {
+            mkdir($path, 0777, true);
         }
     }
 }

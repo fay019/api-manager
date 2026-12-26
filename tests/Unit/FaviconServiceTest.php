@@ -12,6 +12,7 @@ class FaviconServiceTest extends TestCase
     public function test_it_generates_favicons_from_source(): void
     {
         Storage::fake('public');
+        $outputPath = sys_get_temp_dir().'/api-manager-favicon-'.uniqid();
         $sourcePath = 'settings/test-favicon.png';
 
         // Create a fake transparent PNG
@@ -27,17 +28,17 @@ class FaviconServiceTest extends TestCase
 
         Storage::disk('public')->put($sourcePath, $content);
 
-        $service = new FaviconService;
+        $service = new FaviconService($outputPath);
         $service->generateFromSource($sourcePath);
 
-        $this->assertFileExists(public_path('favicon/favicon-16x16.png'));
-        $this->assertFileExists(public_path('favicon/favicon-32x32.png'));
-        $this->assertFileExists(public_path('favicon/apple-touch-icon.png'));
-        $this->assertFileExists(public_path('favicon/android-192x192.png'));
-        $this->assertFileExists(public_path('favicon/android-512x512.png'));
-        $this->assertFileExists(public_path('favicon/site.webmanifest'));
+        $this->assertFileExists($outputPath.'/favicon-16x16.png');
+        $this->assertFileExists($outputPath.'/favicon-32x32.png');
+        $this->assertFileExists($outputPath.'/apple-touch-icon.png');
+        $this->assertFileExists($outputPath.'/android-192x192.png');
+        $this->assertFileExists($outputPath.'/android-512x512.png');
+        $this->assertFileExists($outputPath.'/site.webmanifest');
 
         // Cleanup
-        File::deleteDirectory(public_path('favicon'));
+        File::deleteDirectory($outputPath);
     }
 }

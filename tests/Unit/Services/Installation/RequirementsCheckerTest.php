@@ -46,6 +46,8 @@ class RequirementsCheckerTest extends TestCase
     {
         $result = $this->checker->check();
 
+        $this->assertIsArray($result['errors']);
+
         foreach ($result['errors'] as $error) {
             $this->assertIsString($error);
         }
