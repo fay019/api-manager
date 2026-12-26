@@ -70,7 +70,7 @@ class LogApiRequest
                 'client_id' => $client?->id,
                 'method' => Str::substr($request->method(), 0, 10),
                 'path' => $this->limit($request->path()),
-                'service' => $apiClient?->type,
+                'service' => $apiClient?->type ?? 'public',
                 'endpoint' => $this->limit($request->path()),
                 'status_code' => $statusCode,
                 'ip' => $this->limit($ip, 45),

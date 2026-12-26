@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\ApiKey;
+use App\Models\ApiService;
 use Illuminate\Support\Facades\Crypt;
 
 class AuthenticationService
@@ -48,8 +49,14 @@ class AuthenticationService
 
     public function isValidForService(ApiKey $key, string $service): bool
     {
-        return $this->isValid($key)
-            && $key->apiClient->type === $service;
+        if (! $this->isValid($key) || $key->apiClient->type !== $service) {
+            return false;
+        }
+
+        $definition = ApiService::query()->where('key', $service)->first();
+
+        // Installations created before the dynamic service catalog must keep working.
+        return $definition === null || $definition->is_active;
     }
 
     public function isValidForIa(ApiKey $key): bool

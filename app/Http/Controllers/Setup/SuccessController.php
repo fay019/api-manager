@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\Installation\EnvManager;
 use App\Services\Installation\InstallationLock;
 use App\Services\Installation\SetupSession;
+use Database\Seeders\ApiServiceSeeder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
@@ -110,6 +111,10 @@ class SuccessController extends Controller
 
             // 6. Migrations + Seed
             Artisan::call('migrate', ['--force' => true]);
+            Artisan::call('db:seed', [
+                '--class' => ApiServiceSeeder::class,
+                '--force' => true,
+            ]);
             $this->createAdminUser($admin);
 
             // PUBLISH ASSETS to avoid "Unable to locate a class or view for component" in production

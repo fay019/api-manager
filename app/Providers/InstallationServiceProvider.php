@@ -53,7 +53,7 @@ class InstallationServiceProvider extends ServiceProvider
 
             Route::get('/', function () {
                 return redirect('/setup/welcome');
-            });
+            })->name('home');
         });
 
         // Load API routes

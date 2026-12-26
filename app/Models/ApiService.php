@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\ServiceTypeManager;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -37,6 +38,12 @@ class ApiService extends Model
     public function apiKeys(): HasMany
     {
         return $this->hasMany(ApiKey::class, 'type', 'key');
+    }
+
+    protected static function booted(): void
+    {
+        static::saved(fn () => app(ServiceTypeManager::class)->invalidateCache());
+        static::deleted(fn () => app(ServiceTypeManager::class)->invalidateCache());
     }
 
     public function scopeActive($query)

@@ -1,10 +1,10 @@
-# 🚀 API Manager - Laravel 12 + Filament v5
+# 🚀 API Manager - Laravel 13 + Filament v5
 
 A production-ready, modular API hub system for centralizing multiple APIs with secure API key authentication, CORS per-client control, comprehensive logging, and a Filament v5 admin panel on shared hosting.
 
 **📦 GitHub Repository**: [fay019/api-manager](https://github.com/fay019/api-manager)
 **🔗 Clone & Deploy**: `git clone https://github.com/fay019/api-manager.git`
-**⭐ Version**: 1.0.0 | **✨ Installation**: 1 command (`php artisan install`)
+**⭐ Version**: 1.0.0 | **✨ Installation**: assistant `/setup`
 
 ---
 
@@ -927,6 +927,11 @@ APP_ENV=production
 APP_DEBUG=false
 APP_URL=https://api.example.com
 
+# Reverse proxy (optional; explicit IPs/CIDRs only, comma-separated)
+TRUSTED_PROXIES=
+# Additional trusted host names, comma-separated
+TRUSTED_HOSTS=
+
 # Database
 DB_CONNECTION=mysql
 DB_HOST=localhost
@@ -1100,9 +1105,9 @@ grep -i "exception" storage/logs/laravel.log
 | Metric | Value |
 |--------|-------|
 | **Version** | 1.0.0 |
-| **Framework** | Laravel 12 |
+| **Framework** | Laravel 13 |
 | **Admin Panel** | Filament v5 |
-| **PHP Minimum** | 8.2 |
+| **PHP Minimum** | 8.3 |
 | **Database** | MySQL 5.7+ / SQLite |
 | **Installation Steps** | 9 (automated) |
 | **Installation Time** | < 2 minutes |

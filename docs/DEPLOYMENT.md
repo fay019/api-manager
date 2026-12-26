@@ -157,6 +157,14 @@ php artisan tinker
 > d’administration contrôlée. Un mot de passe de démonstration ne doit jamais
 > être utilisé sur un serveur exposé.
 
+### Reverse proxy et hôtes autorisés
+
+Si l’application est derrière un reverse proxy de confiance, renseignez uniquement
+ses adresses IP/CIDR dans `TRUSTED_PROXIES` et, si nécessaire, les hôtes
+supplémentaires dans `TRUSTED_HOSTS`. Ne jamais utiliser `*` : sans proxy,
+conservez ces deux variables vides. Vérifiez que `APP_URL` correspond à l’URL
+publique HTTPS.
+
 **Expected output:**
 ```
 => App\Models\User {#xxxx

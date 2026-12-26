@@ -104,7 +104,11 @@ class ProfileController extends Controller
             ->pluck('apiKeys')
             ->flatten()
             ->where('id', $apiKeyId)
-            ->firstOrFail();
+            ->first();
+
+        if (! $apiKey) {
+            abort(404);
+        }
 
         return response()->json(['key' => Crypt::decryptString($apiKey->key_encrypted)]);
     }
