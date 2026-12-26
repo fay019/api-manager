@@ -35,29 +35,6 @@ return Application::configure(basePath: dirname(__DIR__))
             'locale',
         ]);
 
-        $trustedProxies = config('trustedproxy.proxies', []);
-
-        if ($trustedProxies !== []) {
-            $middleware->trustProxies(at: $trustedProxies);
-        }
-
-        $middleware->trustHosts(
-            at: function (): array {
-                $hosts = config('trustedproxy.hosts', []);
-                $appHost = parse_url((string) config('app.url'), PHP_URL_HOST);
-
-                if (is_string($appHost) && $appHost !== '') {
-                    $hosts[] = $appHost;
-                }
-
-                return array_values(array_unique(array_map(
-                    fn (string $host): string => '^'.preg_quote($host, '/').'$',
-                    $hosts,
-                )));
-            },
-            subdomains: false,
-        );
-
         $middleware->web(prepend: [
             EnsureDatabaseExists::class,
         ]);

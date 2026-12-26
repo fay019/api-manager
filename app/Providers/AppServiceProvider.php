@@ -14,6 +14,8 @@ use App\Services\Installation\SetupSession;
 use Filament\Support\Facades\FilamentView;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Middleware\TrustHosts;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
@@ -48,6 +50,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->configureTrustedNetwork();
+
         // Register locale switcher in Filament topbar
         FilamentView::registerRenderHook(
             PanelsRenderHook::TOPBAR_END,
@@ -127,5 +131,25 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('client-password-reset', function (Request $request) {
             return Limit::perMinute(5)->by('pwd-reset:'.$request->ip());
         });
+    }
+
+    private function configureTrustedNetwork(): void
+    {
+        TrustProxies::at(config('trustedproxy.proxies', []));
+
+        $hosts = config('trustedproxy.hosts', []);
+        $appHost = parse_url((string) config('app.url'), PHP_URL_HOST);
+
+        if (is_string($appHost) && $appHost !== '') {
+            $hosts[] = $appHost;
+        }
+
+        TrustHosts::at(
+            array_values(array_unique(array_map(
+                fn (string $host): string => '^'.preg_quote($host, '/').'$',
+                $hosts,
+            ))),
+            false,
+        );
     }
 }
