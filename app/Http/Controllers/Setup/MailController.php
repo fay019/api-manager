@@ -70,7 +70,7 @@ class MailController extends Controller
             'mail_host' => $setupSession->get('setup.mail_host', 'smtp.mailtrap.io'),
             'mail_port' => $setupSession->get('setup.mail_port', '2525'),
             'mail_username' => $setupSession->get('setup.mail_username', ''),
-            'mail_password' => $setupSession->get('setup.mail_password', ''),
+            'mail_password' => $setupSession->getSecret('setup.mail_password', ''),
             'mail_encryption' => $setupSession->get('setup.mail_encryption', 'tls'),
             'mail_from_address' => $setupSession->get('setup.mail_from_address', 'noreply@'.request()->getHost()),
             'mail_from_name' => $setupSession->get('setup.mail_from_name', $setupSession->get('setup.app_name', 'Application')),
@@ -154,7 +154,7 @@ class MailController extends Controller
         $setupSession->set('setup.mail_host', $validated['mail_host'] ?? null);
         $setupSession->set('setup.mail_port', $validated['mail_port'] ?? null);
         $setupSession->set('setup.mail_username', $validated['mail_username'] ?? null);
-        $setupSession->set('setup.mail_password', $validated['mail_password'] ?? null);
+        $setupSession->setSecret('setup.mail_password', $validated['mail_password'] ?? null);
         $setupSession->set('setup.mail_encryption', $validated['mail_encryption'] ?? null);
         $setupSession->set('setup.mail_from_address', $validated['mail_from_address']);
         $setupSession->set('setup.mail_from_name', $validated['mail_from_name']);

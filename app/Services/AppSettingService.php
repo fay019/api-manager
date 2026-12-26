@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\DocumentationSetting;
+use App\Services\Installation\InstallationLock;
 
 class AppSettingService
 {
@@ -66,10 +67,7 @@ class AppSettingService
     {
         try {
             // 1. Remove lock
-            $lockFile = storage_path('app/installed.lock');
-            if (file_exists($lockFile)) {
-                @unlink($lockFile);
-            }
+            app(InstallationLock::class)->delete();
 
             // 2. Clear setup progress
             $setupDir = storage_path('app/setup');

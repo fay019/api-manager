@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\Installation\InstallationLock;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
@@ -54,8 +55,7 @@ class DangerResetCommand extends Command
         $this->info('Starting reset sequence...');
 
         // 1. Remove lock
-        if (File::exists(storage_path('app/installed.lock'))) {
-            File::delete(storage_path('app/installed.lock'));
+        if (app(InstallationLock::class)->delete()) {
             $this->line('✓ removed installed.lock');
         }
 

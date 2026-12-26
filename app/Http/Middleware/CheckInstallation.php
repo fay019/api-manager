@@ -2,16 +2,17 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\Installation\InstallationLock;
 use Closure;
 use Illuminate\Http\Request;
 
 class CheckInstallation
 {
+    public function __construct(private InstallationLock $installationLock) {}
+
     public function handle(Request $request, Closure $next)
     {
-        $isInstalled = file_exists(storage_path('app/installed.lock'));
-
-        if ($isInstalled) {
+        if ($this->installationLock->exists()) {
             return response('Application already installed', 403);
         }
 

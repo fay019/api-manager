@@ -2,7 +2,11 @@
 
 namespace App\Http\Requests\Setup;
 
+use App\Services\Installation\SetupSession;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Http\Exceptions\HttpResponseException;
+use Illuminate\Validation\Rules\Password;
 
 /**
  * FormRequest pour validation de la création administrateur (Phase 5).
@@ -10,7 +14,7 @@ use Illuminate\Foundation\Http\FormRequest;
  * Valide:
  * - admin_name: nom complet (3-255 caractères)
  * - admin_email: email valide et unique
- * - admin_password: mot de passe fort (8+ chars, majuscule, minuscule, chiffre, spécial)
+ * - admin_password: mot de passe fort (12+ chars, majuscule, minuscule, chiffre, spécial)
  * - admin_password_confirmation: doit correspondre
  *
  * Sécurité:
@@ -45,8 +49,8 @@ class AdminRequest extends FormRequest
             'admin_password' => [
                 'required',
                 'string',
-                'min:8',
-                'regex:/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]/',
+                'max:255',
+                Password::min(12)->mixedCase()->numbers()->symbols(),
                 'confirmed',
             ],
             'admin_password_confirmation' => ['required', 'string'],
@@ -70,10 +74,17 @@ class AdminRequest extends FormRequest
             'admin_email.max' => 'L\'adresse email doit faire au maximum 255 caractères',
             'admin_password.required' => 'Le mot de passe est requis',
             'admin_password.string' => 'Le mot de passe doit être un texte valide',
-            'admin_password.min' => 'Le mot de passe doit faire au minimum 8 caractères',
-            'admin_password.regex' => 'Le mot de passe doit contenir au moins: une lettre majuscule, une minuscule, un chiffre et un caractère spécial (@$!%*?&)',
+            'admin_password.min' => 'Le mot de passe doit faire au minimum 12 caractères',
+            'admin_password.max' => 'Le mot de passe ne doit pas dépasser 255 caractères',
             'admin_password.confirmed' => 'La confirmation du mot de passe ne correspond pas',
             'admin_password_confirmation.required' => 'La confirmation du mot de passe est requise',
         ];
+    }
+
+    protected function failedValidation(Validator $validator): void
+    {
+        app(SetupSession::class)->set('errors', $validator->errors()->toArray());
+
+        throw new HttpResponseException(redirect()->back()->withInput());
     }
 }

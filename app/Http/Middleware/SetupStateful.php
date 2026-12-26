@@ -29,11 +29,10 @@ class SetupStateful
                 $secret = $setupSession->getCsrfToken();
             }
 
-            // TEMP DISABLE FOR DEBUG
-
             if (! $secret || ! hash_equals($secret, (string) $token)) {
                 \Log::channel('installation')->warning('Setup CSRF token mismatch');
-                // abort(403, 'CSRF Token Mismatch (Setup Mode)');
+
+                abort(419, 'Setup CSRF token mismatch');
             }
         }
 
@@ -48,7 +47,7 @@ class SetupStateful
                 120, // 2h
                 '/', // Path
                 null, // Domain
-                false, // Secure
+                $request->isSecure(), // Secure
                 true,   // HttpOnly
                 false,  // Raw
                 'Lax'   // SameSite

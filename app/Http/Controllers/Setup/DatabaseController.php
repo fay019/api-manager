@@ -68,7 +68,7 @@ class DatabaseController extends Controller
             'database_port' => $setupSession->get('setup.database_port', $this->getDefaultPort('mysql')),
             'database_database' => $setupSession->get('setup.database_database', ''),
             'database_username' => $setupSession->get('setup.database_username', ''),
-            'database_password' => $setupSession->get('setup.database_password', ''),
+            'database_password' => $setupSession->getSecret('setup.database_password', ''),
         ];
 
         // Configurations disponibles par driver
@@ -179,7 +179,7 @@ class DatabaseController extends Controller
         $setupSession->set('setup.database_port', $validated['database_port'] ?? null);
         $setupSession->set('setup.database_database', $databaseName);
         $setupSession->set('setup.database_username', $validated['database_username'] ?? null);
-        $setupSession->set('setup.database_password', $validated['database_password'] ?? null);
+        $setupSession->setSecret('setup.database_password', $validated['database_password'] ?? null);
 
         // Mettre à jour le .env immédiatement pour assurer la cohérence
         try {

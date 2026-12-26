@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Http\Middleware\SetupStateful;
+use App\Services\Installation\InstallationLock;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
@@ -21,7 +22,7 @@ class InstallationServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        $isInstalled = file_exists(storage_path('app/installed.lock'));
+        $isInstalled = $this->app->make(InstallationLock::class)->exists();
 
         if (! $isInstalled) {
             $this->loadSetupRoutes();

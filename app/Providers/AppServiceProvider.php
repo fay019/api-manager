@@ -37,8 +37,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(EnvManagerInterface::class, EnvManager::class);
         $this->app->bind(InstallationCheckInterface::class, InstallationCheck::class);
 
-        // Setup Session Singleton
-        $this->app->singleton(SetupSession::class, function ($app) {
+        // Setup Session is scoped to each HTTP request.
+        $this->app->scoped(SetupSession::class, function ($app) {
             return new SetupSession;
         });
     }

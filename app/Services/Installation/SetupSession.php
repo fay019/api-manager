@@ -2,8 +2,10 @@
 
 namespace App\Services\Installation;
 
+use Illuminate\Encryption\Encrypter;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Str;
+use RuntimeException;
 
 class SetupSession
 {
@@ -15,13 +17,17 @@ class SetupSession
 
     public function __construct()
     {
-        $this->storagePath = storage_path('app/setup');
+        $configuredPath = (string) config('installation.wizard.session.storage_path', 'storage/app/setup');
+        $this->storagePath = str_starts_with($configuredPath, DIRECTORY_SEPARATOR)
+            ? $configuredPath
+            : base_path($configuredPath);
+
         if (! is_dir($this->storagePath)) {
-            mkdir($this->storagePath, 0755, true);
+            mkdir($this->storagePath, 0700, true);
         }
 
         // On cherche le token dans le paramètre d'URL d'abord, puis dans le cookie
-        $this->token = request()->query('setup_token') ?? request()->input('_setup_token') ?? request()->cookie('api_manager_setup_token');
+        $this->token = request()->query('setup_token') ?? request()->cookie('api_manager_setup_token');
 
         if ($this->token) {
             $this->load();
@@ -50,7 +56,7 @@ class SetupSession
             120,
             '/',
             null,
-            false,
+            request()->isSecure(),
             true,
             false,
             'Lax'
@@ -96,13 +102,18 @@ class SetupSession
             return;
         }
 
-        $result = file_put_contents($this->getFilename(), json_encode($this->data));
+        $filename = $this->getFilename();
+        $result = file_put_contents($filename, json_encode($this->data), LOCK_EX);
 
         if ($result === false) {
             \Log::error('❌ Impossible d\'écrire le fichier de session setup', [
-                'filename' => $this->getFilename(),
+                'filename' => $filename,
             ]);
+
+            return;
         }
+
+        @chmod($filename, 0600);
     }
 
     /**
@@ -120,6 +131,35 @@ class SetupSession
     {
         $this->data[$key] = $value;
         $this->save();
+    }
+
+    /**
+     * Store a credential encrypted with a key derived from the setup session token.
+     */
+    public function setSecret(string $key, ?string $value): void
+    {
+        $this->data[$key] = $value === null || $value === ''
+            ? $value
+            : $this->secretEncrypter()->encryptString($value);
+        $this->save();
+    }
+
+    /**
+     * Read an encrypted credential. Plain values from older setup sessions remain readable.
+     */
+    public function getSecret(string $key, ?string $default = null): ?string
+    {
+        $value = $this->data[$key] ?? null;
+
+        if ($value === null || $value === '') {
+            return $value ?? $default;
+        }
+
+        try {
+            return $this->secretEncrypter()->decryptString((string) $value);
+        } catch (\Throwable) {
+            return (string) $value;
+        }
     }
 
     /**
@@ -158,5 +198,17 @@ class SetupSession
     public function getCsrfToken(): ?string
     {
         return $this->data['csrf_secret'] ?? null;
+    }
+
+    private function secretEncrypter(): Encrypter
+    {
+        if (! $this->token) {
+            throw new RuntimeException('Cannot encrypt setup secrets without a setup session token.');
+        }
+
+        return new Encrypter(
+            hash('sha256', 'setup-secret:'.$this->token, true),
+            'AES-256-CBC',
+        );
     }
 }

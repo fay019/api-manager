@@ -32,7 +32,7 @@
 
     <form id="mailForm" method="POST" action="{{ route('setup.mail.store', ['setup_token' => app(\App\Services\Installation\SetupSession::class)->getToken()]) }}">
         @csrf
-        <input type="hidden" name="_setup_token" value="{{ app(\App\Services\Installation\SetupSession::class)->getToken() }}">
+        <input type="hidden" name="_setup_token" value="{{ app(\App\Services\Installation\SetupSession::class)->getCsrfToken() }}">
 
         <div class="form-group">
             <label class="form-label"><strong>{{ __('setup.steps.mail.driver') }}</strong></label>

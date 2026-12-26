@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Setup;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Setup\AdminRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
 
 /**
@@ -77,33 +79,18 @@ class AdminController extends Controller
      * @param  Request  $request  Requête HTTP
      * @return RedirectResponse Redirection vers /setup/review
      */
-    public function store(Request $request): RedirectResponse
+    public function store(AdminRequest $request): RedirectResponse
     {
         $setupSession = app(\App\Services\Installation\SetupSession::class);
 
         \Log::channel('installation')->info('Setup step 5: admin settings submitted');
 
-        // Valider données manuellement
-        $validator = \Validator::make($request->all(), [
-            'admin_name' => 'required|string|min:3|max:255',
-            'admin_email' => 'required|email|max:255',
-            'admin_password' => 'required|string|min:8|confirmed',
-            'admin_password_confirmation' => 'required',
-        ]);
-
-        if ($validator->fails()) {
-            $setupSession->set('errors', $validator->errors()->toArray());
-
-            return redirect()->back()->withInput();
-        }
-
-        $validated = $validator->validated();
+        $validated = $request->validated();
         $setupSession->set('errors', []);
 
-        // Stocker en session setup
         $setupSession->set('setup.admin_name', $validated['admin_name']);
         $setupSession->set('setup.admin_email', $validated['admin_email']);
-        $setupSession->set('setup.admin_password', $validated['admin_password']); // Plain text en session (sera hasé à la création)
+        $setupSession->set('setup.admin_password', Hash::make($validated['admin_password']));
 
         // Rediriger vers étape suivante
         return redirect()->route('setup.review', ['setup_token' => $setupSession->getToken()]);

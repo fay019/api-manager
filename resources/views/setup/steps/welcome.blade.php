@@ -19,7 +19,7 @@
 
         <form id="locale-form" action="{{ route('setup.welcome.locale', ['setup_token' => app(\App\Services\Installation\SetupSession::class)->getToken()]) }}" method="POST" class="flex items-center gap-2">
             @csrf
-            <input type="hidden" name="_setup_token" value="{{ app(\App\Services\Installation\SetupSession::class)->getToken() }}">
+            <input type="hidden" name="_setup_token" value="{{ app(\App\Services\Installation\SetupSession::class)->getCsrfToken() }}">
             <select name="locale" id="locale" onchange="changeLocale(this.value)" style="padding: 0.5rem 2rem 0.5rem 1rem; font-size: 0.875rem; border-radius: 0.5rem; border: 1px solid var(--border); background-color: var(--card-bg); color: var(--text-main);">
                 <option value="fr" {{ app()->getLocale() === 'fr' ? 'selected' : '' }}>🇫🇷 Français</option>
                 <option value="en" {{ app()->getLocale() === 'en' ? 'selected' : '' }}>🇺🇸 English</option>

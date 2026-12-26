@@ -111,7 +111,7 @@
 
             <!-- Action -->
             <div style="text-align: center;">
-                <a href="{{ url('/admin/contact-messages/' . $contactMessage->id . '/edit') }}" class="action-button">
+                <a href="{{ \App\Support\ApplicationUrl::to('/admin/contact-messages/' . $contactMessage->id . '/edit') }}" class="action-button">
                     {{ __('contact.view_in_admin') }}
                 </a>
             </div>

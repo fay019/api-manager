@@ -13,6 +13,8 @@ return [
 
     'enabled' => env('APP_INSTALLATION_ENABLED', true),
 
+    'lock_file' => env('INSTALLATION_LOCK_FILE', 'storage/app/installed.lock'),
+
     /*
     |--------------------------------------------------------------------------
     | Installation Steps
@@ -191,6 +193,7 @@ return [
         'session' => [
             'timeout' => 60,
             'key_prefix' => 'setup.',
+            'storage_path' => env('SETUP_SESSION_PATH', 'storage/app/setup'),
         ],
 
         /**

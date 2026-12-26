@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Support\ApplicationUrl;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -20,7 +21,7 @@ class ClientPasswordReset extends Notification
         $avatarInitials = null;
 
         if ($notifiable->avatar) {
-            $avatarUrl = url('storage/'.$notifiable->avatar);
+            $avatarUrl = ApplicationUrl::to('storage/'.$notifiable->avatar);
         } else {
             // Generate initials for client without avatar
             if ($notifiable->type === 'company') {
@@ -35,7 +36,7 @@ class ClientPasswordReset extends Notification
         return (new MailMessage)
             ->subject(__('client.client_auth.password_reset_email_subject'))
             ->markdown('emails.client-password-reset', [
-                'resetUrl' => route('client.password.reset', ['token' => $this->rawToken, 'email' => $notifiable->email]),
+                'resetUrl' => ApplicationUrl::route('client.password.reset', ['token' => $this->rawToken, 'email' => $notifiable->email]),
                 'name' => $notifiable->name,
                 'expiresAt' => now()->addHour()->format('d/m/Y H:i'),
                 'avatarUrl' => $avatarUrl,

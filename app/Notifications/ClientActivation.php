@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Support\ApplicationUrl;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -20,7 +21,7 @@ class ClientActivation extends Notification
         $avatarInitials = null;
 
         if ($notifiable->avatar) {
-            $avatarUrl = url('storage/'.$notifiable->avatar);
+            $avatarUrl = ApplicationUrl::to('storage/'.$notifiable->avatar);
         } else {
             // Generate initials for client without avatar
             if ($notifiable->type === 'company') {
@@ -35,7 +36,7 @@ class ClientActivation extends Notification
         return (new MailMessage)
             ->subject(__('client.client_auth.activation_email_subject'))
             ->markdown('emails.client-activation', [
-                'activationUrl' => route('client.activate', ['token' => $this->rawToken]),
+                'activationUrl' => ApplicationUrl::route('client.activate', ['token' => $this->rawToken]),
                 'name' => $notifiable->name,
                 'expiresAt' => now()->addHours(24)->format('d/m/Y H:i'),
                 'avatarUrl' => $avatarUrl,

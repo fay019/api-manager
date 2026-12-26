@@ -5,12 +5,12 @@ namespace App\Http\Controllers\Setup;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Installation\EnvManager;
+use App\Services\Installation\InstallationLock;
 use App\Services\Installation\SetupSession;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -47,7 +47,7 @@ class SuccessController extends Controller
                 'port' => $setupSession->get('setup.database_port'),
                 'database' => $setupSession->get('setup.database_database'),
                 'username' => $setupSession->get('setup.database_username'),
-                'password' => $setupSession->get('setup.database_password'),
+                'password' => $setupSession->getSecret('setup.database_password'),
             ];
 
             $mail = [
@@ -55,7 +55,7 @@ class SuccessController extends Controller
                 'host' => $setupSession->get('setup.mail_host'),
                 'port' => $setupSession->get('setup.mail_port'),
                 'username' => $setupSession->get('setup.mail_username'),
-                'password' => $setupSession->get('setup.mail_password'),
+                'password' => $setupSession->getSecret('setup.mail_password'),
                 'encryption' => $setupSession->get('setup.mail_encryption'),
                 'from_address' => $setupSession->get('setup.mail_from_address'),
                 'from_name' => $setupSession->get('setup.mail_from_name'),
@@ -123,7 +123,7 @@ class SuccessController extends Controller
                 'installed_at' => now()->toDateTimeString(),
                 'version' => '1.0.0',
             ];
-            file_put_contents(storage_path('app/installed.lock'), json_encode($lockData));
+            app(InstallationLock::class)->write($lockData);
 
             // 8. Clear cache and Optimize
             Artisan::call('optimize:clear');
@@ -235,7 +235,7 @@ class SuccessController extends Controller
             User::create([
                 'name' => $admin['name'],
                 'email' => $admin['email'],
-                'password' => Hash::make($admin['password']),
+                'password' => $admin['password'],
                 'is_admin' => true,
                 'email_verified_at' => now(),
             ]);

@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Services\Installation\SetupSession;
+use App\Services\Installation\InstallationLock;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
@@ -36,7 +37,7 @@ class SetLocale
     private function detectLocale(Request $request): string
     {
         // 1. Check if we're in setup mode and have a setup session
-        if (! file_exists(storage_path('app/installed.lock'))) {
+        if (! app(InstallationLock::class)->exists()) {
             $setupSession = app(SetupSession::class);
             $setupLocale = $setupSession->get('locale');
 

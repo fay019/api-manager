@@ -4,6 +4,7 @@ namespace App\Mail;
 
 use App\Data\ContactMessageData;
 use App\Models\ContactMessage;
+use App\Support\ApplicationUrl;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
@@ -34,7 +35,7 @@ class ContactNotification extends Mailable
 
         if ($message->client_id && $message->client) {
             if ($message->client->avatar) {
-                $this->avatarUrl = url('storage/'.$message->client->avatar);
+                $this->avatarUrl = ApplicationUrl::to('storage/'.$message->client->avatar);
             } else {
                 // Generate initials for authenticated client without avatar
                 if ($message->type === 'company') {

@@ -32,9 +32,9 @@ class InstallationCheck implements InstallationCheckInterface
     /**
      * Initialise le vérificateur d'installation.
      */
-    public function __construct()
+    public function __construct(InstallationLock $installationLock)
     {
-        $this->lockFilePath = storage_path('app/installed.lock');
+        $this->lockFilePath = $installationLock->path();
     }
 
     /**
