@@ -19,7 +19,9 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 
 // Authentication routes
 Route::get('/login', [LoginController::class, 'show'])->name('login.show')->middleware('guest');
-Route::post('/login', [LoginController::class, 'store'])->name('login.store')->middleware('guest');
+Route::post('/login', [LoginController::class, 'store'])
+    ->name('login.store')
+    ->middleware(['guest', 'throttle:login']);
 
 // User profile (non-admin)
 Route::middleware('auth')->group(function () {
@@ -48,8 +50,10 @@ Route::post('/locale/{locale}', function (string $locale) {
 })->name('locale.switch')->where('locale', '[a-z]{2}')->middleware('web');
 
 // Logout
-Route::post('/logout', function () {
+Route::post('/logout', function (Request $request) {
     Auth::logout();
+    $request->session()->invalidate();
+    $request->session()->regenerateToken();
 
     return redirect('/');
 })->middleware('auth')->name('logout');
@@ -93,7 +97,7 @@ Route::prefix('client')->name('client.')->group(function () {
 });
 
 // Admin routes
-Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::post('/settings/save-contact-email', function (Request $request) {
         $email = $request->input('contact_email');
 

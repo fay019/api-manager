@@ -93,6 +93,13 @@ class AppServiceProvider extends ServiceProvider
 
     private function registerClientRateLimiters(): void
     {
+        RateLimiter::for('login', function (Request $request) {
+            return [
+                Limit::perMinute(5)->by('login-email:'.Str::lower((string) $request->input('email'))),
+                Limit::perMinute(10)->by('login-ip:'.$request->ip()),
+            ];
+        });
+
         RateLimiter::for('client-login', function (Request $request) {
             return [
                 Limit::perMinute(5)->by('login-email:'.$request->input('email')),

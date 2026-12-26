@@ -3,6 +3,7 @@
 use App\Http\Middleware\ApiKeyAuthentication;
 use App\Http\Middleware\CorsPerClient;
 use App\Http\Middleware\EnsureDatabaseExists;
+use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\IaTokenAuthentication;
 use App\Http\Middleware\LogApiRequest;
 use App\Http\Middleware\SetLocale;
@@ -48,6 +49,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'api.key' => ApiKeyAuthentication::class,
             'api.universal' => UniversalAuthentication::class,
+            'admin' => EnsureUserIsAdmin::class,
             'cors.client' => CorsPerClient::class,
             'throttle.api.client' => ThrottleApiClient::class,
             'log.api' => LogApiRequest::class,
@@ -55,10 +57,10 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->api(prepend: [
+            LogApiRequest::class,
             ApiKeyAuthentication::class,
             CorsPerClient::class,
             ThrottleApiClient::class,
-            LogApiRequest::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

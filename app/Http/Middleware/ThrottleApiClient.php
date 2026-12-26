@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Http\Responses\ApiResponse;
+use App\Models\ApiRequestLog;
 use Closure;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Http\Request;
@@ -18,8 +19,23 @@ class ThrottleApiClient
 
         if ($apiClient && $apiKey) {
             // Authenticated request - use client's rate limit
-            $limit = $apiClient->rate_limit_per_minute;
+            $limit = (int) ($apiClient->rate_limit_per_minute ?: config('api.default_rate_limit', 60));
+            $limit = max(1, $limit);
             $key = "api_client:{$apiClient->id}";
+
+            $monthlyQuota = $apiClient->monthly_quota;
+
+            if ($monthlyQuota !== null && (int) $monthlyQuota > 0) {
+                $monthlyRequests = ApiRequestLog::query()
+                    ->where('api_client_id', $apiClient->id)
+                    ->where('created_at', '>=', now()->startOfMonth())
+                    ->whereBetween('status_code', [200, 399])
+                    ->count();
+
+                if ($monthlyRequests >= (int) $monthlyQuota) {
+                    return ApiResponse::error('QUOTA_EXCEEDED', 'Monthly quota exceeded', [], 429);
+                }
+            }
         } else {
             // Unauthenticated request - use strict limit per IP
             $limit = config('api.unauthenticated_rate_limit', 10);

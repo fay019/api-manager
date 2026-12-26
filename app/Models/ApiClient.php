@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\EndpointMatcher;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -53,25 +54,14 @@ class ApiClient extends Model
         return $this->hasMany(ApiRequestLog::class);
     }
 
-    public function canAccessIaEndpoint(string $endpoint): bool
+    public function canAccessEndpoint(string $endpoint): bool
     {
-        if ($this->allowed_endpoints) {
-            return $this->matchesAnyPattern($endpoint, $this->allowed_endpoints);
-        }
-
-        return true;
+        return EndpointMatcher::matches($this->allowed_endpoints, $endpoint);
     }
 
-    private function matchesAnyPattern(string $endpoint, array $patterns): bool
+    public function canAccessIaEndpoint(string $endpoint): bool
     {
-        foreach ($patterns as $pattern) {
-            $regex = str_replace('*', '.*', preg_quote($pattern, '/'));
-            if (preg_match("/^{$regex}$/", $endpoint)) {
-                return true;
-            }
-        }
-
-        return false;
+        return $this->canAccessEndpoint($endpoint);
     }
 
     protected static function booted(): void

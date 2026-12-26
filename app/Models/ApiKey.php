@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use App\Support\EndpointMatcher;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\IpUtils;
 
 class ApiKey extends Model
 {
@@ -73,49 +75,68 @@ class ApiKey extends Model
 
     public function getIsValidAttribute(): bool
     {
-        $now = now();
+        return $this->isValid();
+    }
 
+    public function isValid(): bool
+    {
         return $this->is_active
             && (! $this->starts_at || $this->starts_at->isPast())
             && (! $this->expires_at || $this->expires_at->isFuture())
+            && $this->apiClient !== null
             && $this->apiClient->is_active;
+    }
+
+    public function isValidForService(string $service): bool
+    {
+        return $this->isValid()
+            && $this->apiClient->type === $service;
     }
 
     public function isValidForIa(): bool
     {
-        return $this->is_active
-            && (! $this->starts_at || $this->starts_at->isPast())
-            && (! $this->expires_at || $this->expires_at->isFuture());
+        return $this->isValidForService('ia');
     }
 
     public function isIpAllowed(?string $ip): bool
     {
-        if (! $this->ip_whitelist) {
+        if (empty($this->ip_whitelist)) {
             return true;
         }
 
-        return in_array($ip, $this->ip_whitelist);
-    }
-
-    public function canAccessIaEndpoint(string $endpoint): bool
-    {
-        if ($this->allowed_endpoints && ! $this->matchesPattern($endpoint)) {
+        if ($ip === null || filter_var($ip, FILTER_VALIDATE_IP) === false) {
             return false;
         }
 
-        return $this->apiClient->canAccessIaEndpoint($endpoint);
-    }
+        foreach ($this->ip_whitelist as $allowedIp) {
+            if (! is_string($allowedIp) || trim($allowedIp) === '') {
+                continue;
+            }
 
-    private function matchesPattern(string $endpoint): bool
-    {
-        foreach ($this->allowed_endpoints as $pattern) {
-            $regex = str_replace('*', '.*', preg_quote($pattern, '/'));
-            if (preg_match("/^{$regex}$/", $endpoint)) {
-                return true;
+            try {
+                if (IpUtils::checkIp($ip, trim($allowedIp))) {
+                    return true;
+                }
+            } catch (\Throwable) {
+                continue;
             }
         }
 
         return false;
+    }
+
+    public function canAccessEndpoint(string $endpoint): bool
+    {
+        if (! EndpointMatcher::matches($this->allowed_endpoints, $endpoint)) {
+            return false;
+        }
+
+        return $this->apiClient !== null && $this->apiClient->canAccessEndpoint($endpoint);
+    }
+
+    public function canAccessIaEndpoint(string $endpoint): bool
+    {
+        return $this->canAccessEndpoint($endpoint);
     }
 
     public function scopeValid($query)

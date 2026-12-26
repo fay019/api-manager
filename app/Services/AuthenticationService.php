@@ -7,41 +7,64 @@ use Illuminate\Support\Facades\Crypt;
 
 class AuthenticationService
 {
-    public function authenticateApiKeyForIa(string $rawKey): ?ApiKey
+    public function authenticate(string $rawKey): ?ApiKey
     {
-        $keyPrefix = substr($rawKey, 0, 8);
-
-        $key = ApiKey::where('key_prefix', $keyPrefix)
-            ->where('is_active', true)
-            ->with(['apiClient', 'apiClient.client'])
-            ->first();
-
-        if (! $key) {
+        if ($rawKey === '' || strlen($rawKey) > 512) {
             return null;
         }
 
-        try {
-            $decrypted = Crypt::decryptString($key->key_encrypted);
-            if ($decrypted === $rawKey) {
-                return $key;
+        $keyPrefix = substr($rawKey, 0, 8);
+
+        $keys = ApiKey::query()
+            ->where('key_prefix', $keyPrefix)
+            ->with(['apiClient', 'apiClient.client'])
+            ->get();
+
+        foreach ($keys as $key) {
+            try {
+                $decrypted = Crypt::decryptString($key->key_encrypted);
+                if (hash_equals($decrypted, $rawKey)) {
+                    return $key;
+                }
+            } catch (\Throwable) {
+                continue;
             }
-        } catch (\Exception) {
-            return null;
         }
 
         return null;
     }
 
+    public function authenticateApiKeyForIa(string $rawKey): ?ApiKey
+    {
+        return $this->authenticate($rawKey);
+    }
+
+    public function isValid(ApiKey $key): bool
+    {
+        $key->loadMissing('apiClient');
+
+        return $key->isValid();
+    }
+
+    public function isValidForService(ApiKey $key, string $service): bool
+    {
+        return $this->isValid($key)
+            && $key->apiClient->type === $service;
+    }
+
     public function isValidForIa(ApiKey $key): bool
     {
-        return $key->isValidForIa()
-            && $key->apiClient->is_active
-            && $key->apiClient->type === 'ia';
+        return $this->isValidForService($key, 'ia');
+    }
+
+    public function canAccessEndpoint(ApiKey $key, string $endpoint): bool
+    {
+        return $key->canAccessEndpoint($endpoint);
     }
 
     public function canAccessIaEndpoint(ApiKey $key, string $endpoint): bool
     {
-        return $key->canAccessIaEndpoint($endpoint);
+        return $this->canAccessEndpoint($key, $endpoint);
     }
 
     public function verifyIp(ApiKey $key, ?string $ip): bool

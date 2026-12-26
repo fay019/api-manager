@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Client\ClientProfileUpdateRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
@@ -105,7 +106,7 @@ class ProfileController extends Controller
             ->where('id', $apiKeyId)
             ->firstOrFail();
 
-        return response()->json(['key' => decrypt($apiKey->key_encrypted)]);
+        return response()->json(['key' => Crypt::decryptString($apiKey->key_encrypted)]);
     }
 
     private function getCountries(): array
