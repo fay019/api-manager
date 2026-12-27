@@ -2,12 +2,11 @@
 deployment:
   tasks:
     - export DEPLOYPATH=/home/guyfarro/api.moussouni.dev/
-    - /bin/cp -R ./* $DEPLOYPATH
-    - /bin/cp -R ./.[^.]* $DEPLOYPATH
+    # Node.js is not installed on this account; build assets locally and sync public/build/.
     - cd $DEPLOYPATH
-    - /usr/local/bin/php83 /usr/bin/composer install --no-dev --optimize-autoloader
-    - /usr/local/bin/php83 artisan migrate --force
-    - /usr/local/bin/php83 artisan config:cache
-    - /usr/local/bin/php83 artisan view:cache
-    - /usr/local/bin/php83 artisan route:cache
-    - npm ci && npm run build
+    - /opt/cpanel/ea-php83/root/usr/bin/php /home/guyfarro/bin/composer install --no-dev --optimize-autoloader --no-interaction
+    - /opt/cpanel/ea-php83/root/usr/bin/php artisan migrate --force --no-interaction
+    - /opt/cpanel/ea-php83/root/usr/bin/php artisan optimize:clear
+    - /opt/cpanel/ea-php83/root/usr/bin/php artisan config:cache
+    - /opt/cpanel/ea-php83/root/usr/bin/php artisan view:cache
+    - /opt/cpanel/ea-php83/root/usr/bin/php artisan route:cache
