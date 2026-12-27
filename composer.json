@@ -6,7 +6,7 @@
     "keywords": ["laravel", "framework"],
     "license": "MIT",
     "require": {
-        "php": "^8.3",
+        "php": "^8.5",
         "blade-ui-kit/blade-heroicons": "^2.7",
         "codeat3/blade-devicons": "^1.9",
         "codeat3/blade-simple-icons": "^8.12",
@@ -85,7 +85,7 @@
         "preferred-install": "dist",
         "sort-packages": true,
         "platform": {
-            "php": "8.3.0"
+            "php": "8.5.0"
         },
         "allow-plugins": {
             "pestphp/pest-plugin": true,

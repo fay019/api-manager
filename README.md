@@ -1107,7 +1107,7 @@ grep -i "exception" storage/logs/laravel.log
 | **Version** | 1.0.0 |
 | **Framework** | Laravel 13 |
 | **Admin Panel** | Filament v5 |
-| **PHP Minimum** | 8.3 |
+| **PHP Minimum** | 8.5 |
 | **Database** | MySQL 5.7+ / SQLite |
 | **Installation Steps** | 9 (automated) |
 | **Installation Time** | < 2 minutes |

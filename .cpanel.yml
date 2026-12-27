@@ -4,11 +4,11 @@ deployment:
     - export DEPLOYPATH=/home/guyfarro/api.moussouni.dev/
     # Node.js is not installed on this account; build assets locally and sync public/build/.
     - cd $DEPLOYPATH
-    - /opt/cpanel/ea-php83/root/usr/bin/php artisan down --retry=60 --no-interaction
-    - /opt/cpanel/ea-php83/root/usr/bin/php artisan optimize:clear
-    - /opt/cpanel/ea-php83/root/usr/bin/php /home/guyfarro/bin/composer install --no-dev --optimize-autoloader --no-interaction
-    - /opt/cpanel/ea-php83/root/usr/bin/php artisan migrate --force --no-interaction
-    - /opt/cpanel/ea-php83/root/usr/bin/php artisan config:cache
-    - /opt/cpanel/ea-php83/root/usr/bin/php artisan view:cache
-    - /opt/cpanel/ea-php83/root/usr/bin/php artisan route:cache
-    - /opt/cpanel/ea-php83/root/usr/bin/php artisan up --no-interaction
+    - /opt/cpanel/ea-php85/root/usr/bin/php artisan down --retry=60 --no-interaction
+    - /opt/cpanel/ea-php85/root/usr/bin/php artisan optimize:clear
+    - /opt/cpanel/ea-php85/root/usr/bin/php /home/guyfarro/bin/composer install --no-dev --optimize-autoloader --no-interaction
+    - /opt/cpanel/ea-php85/root/usr/bin/php artisan migrate --force --no-interaction
+    - /opt/cpanel/ea-php85/root/usr/bin/php artisan config:cache
+    - /opt/cpanel/ea-php85/root/usr/bin/php artisan view:cache
+    - /opt/cpanel/ea-php85/root/usr/bin/php artisan route:cache
+    - /opt/cpanel/ea-php85/root/usr/bin/php artisan up --no-interaction
