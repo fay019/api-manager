@@ -542,7 +542,7 @@ GET /stats
   "site": {
     "name": "API Manager",
     "url": "https://api.moussouni.dev",
-    "description": "Hub API Prêt pour la Production",
+    "description": "Production-Ready API Hub",
     "descriptions": {
       "fr": "Hub API Prêt pour la Production",
       "en": "Production-Ready API Hub",
