@@ -1,6 +1,11 @@
 <?php
 
 return [
+    // Public statistics API
+    'public_stats' => [
+        'description' => 'API Manager est une plateforme modulaire développée avec Laravel pour centraliser la gestion, la sécurisation et l’analyse de services API REST.',
+    ],
+
     // Home page
     'home' => [
         'title' => 'Accueil',

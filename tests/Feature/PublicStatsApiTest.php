@@ -97,6 +97,28 @@ class PublicStatsApiTest extends TestCase
         $this->assertSame(count((array) $decoded->site->descriptions), $decoded->languages);
     }
 
+    public function test_site_description_uses_the_french_editorial_text_within_the_portfolio_limit(): void
+    {
+        config(['app.locale' => 'en']);
+
+        SiteSetting::create(['site_name' => 'FayCast API']);
+
+        $response = $this->requestStats()->assertOk();
+        $data = $response->json();
+
+        $frenchDescription = __('app.public_stats.description', [], 'fr');
+
+        $this->assertSame($frenchDescription, $data['site']['description']);
+        $this->assertSame($frenchDescription, $data['site']['descriptions']['fr']);
+        $this->assertLessThanOrEqual(200, mb_strlen($data['site']['description']));
+        $this->assertStringContainsString('plateforme modulaire', $frenchDescription);
+
+        foreach ($data['site']['descriptions'] as $locale => $description) {
+            $this->assertLessThanOrEqual(200, mb_strlen($description), $locale);
+            $this->assertStringNotContainsString('<', $description, $locale);
+        }
+    }
+
     public function test_stats_endpoint_returns_exact_counts_from_real_eligible_data(): void
     {
         $this->travelTo(CarbonImmutable::parse('2030-01-01 12:00:00', 'UTC'));

@@ -542,9 +542,9 @@ GET /stats
   "site": {
     "name": "API Manager",
     "url": "https://api.moussouni.dev",
-    "description": "Production-Ready API Hub",
+    "description": "API Manager est une plateforme modulaire développée avec Laravel pour centraliser la gestion, la sécurisation et l’analyse de services API REST.",
     "descriptions": {
-      "fr": "Hub API Prêt pour la Production",
+      "fr": "API Manager est une plateforme modulaire développée avec Laravel pour centraliser la gestion, la sécurisation et l’analyse de services API REST.",
       "en": "Production-Ready API Hub",
       "de": "Produktionsreife API-Hub"
     }
@@ -566,7 +566,7 @@ GET /stats
 | `updated_at` | string \| null | Date of the latest real data change (logs, services, clients, keys, documentation, promos, site settings), **not** the request time. ISO 8601 with timezone; UTC in production. |
 | `site.name` | string | Public site name (`site_settings.site_name`, otherwise `APP_NAME`). |
 | `site.url` | string | Absolute site URL from `APP_URL`, without a trailing slash. |
-| `site.description` | string | Default short description in the application locale (fallback: French). |
+| `site.description` | string | Short default description: the French reference description, falling back to the application locale if it is missing. |
 | `site.descriptions` | object | Short plain-text descriptions for the translations that actually exist (`fr`, `en`, `de`). A missing language is omitted, never invented. |
 | `api_requests` | integer | Total logged API calls, current table plus archive, excluding calls to this endpoint. |
 | `api_services` | integer | Active API services. |

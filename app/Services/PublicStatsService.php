@@ -25,6 +25,13 @@ class PublicStatsService
 
     private const SUPPORTED_LOCALES = ['fr', 'en', 'de', 'ar'];
 
+    private const DESCRIPTION_TRANSLATION_KEYS = [
+        'fr' => 'app.public_stats.description',
+        'en' => 'app.home.header_subtitle',
+        'de' => 'app.home.header_subtitle',
+        'ar' => 'app.home.header_subtitle',
+    ];
+
     public function get(): array
     {
         return Cache::remember(
@@ -66,11 +73,13 @@ class PublicStatsService
         $descriptions = [];
 
         foreach (self::SUPPORTED_LOCALES as $locale) {
-            if (! Lang::has('app.home.header_subtitle', $locale, false)) {
+            $translationKey = self::DESCRIPTION_TRANSLATION_KEYS[$locale] ?? 'app.home.header_subtitle';
+
+            if (! Lang::has($translationKey, $locale, false)) {
                 continue;
             }
 
-            $description = trim(strip_tags((string) __('app.home.header_subtitle', [], $locale)));
+            $description = $this->plainText((string) __($translationKey, [], $locale));
 
             if ($description !== '') {
                 $descriptions[$locale] = $description;
@@ -78,7 +87,8 @@ class PublicStatsService
         }
 
         $defaultLocale = (string) config('app.locale', 'fr');
-        $defaultDescription = $descriptions[$defaultLocale] ?? $descriptions['fr'] ?? null;
+        // French is the reference description for the public portfolio integrations.
+        $defaultDescription = $descriptions['fr'] ?? $descriptions[$defaultLocale] ?? null;
 
         $site = [
             'name' => $name,
@@ -94,6 +104,11 @@ class PublicStatsService
         }
 
         return $site;
+    }
+
+    private function plainText(string $value): string
+    {
+        return trim((string) preg_replace('/\s+/u', ' ', strip_tags($value)));
     }
 
     private function requestCount(): int
