@@ -522,6 +522,86 @@ POST /promo/event
 
 ---
 
+### 4. Public Statistics (Public)
+
+Read-only endpoint designed for project portfolios and dashboards (FayCast Hub). It requires no API key, no cookie and no CSRF token.
+
+```
+GET /stats
+```
+
+**Authentication:** None
+
+**Rate limit:** 10 requests/minute per IP (public API limit)
+
+**Response (200 OK):** a JSON object directly at the root — there is no `data` wrapper.
+
+```json
+{
+  "updated_at": "2027-01-01T17:40:28+00:00",
+  "site": {
+    "name": "API Manager",
+    "url": "https://api.moussouni.dev",
+    "description": "Hub API Prêt pour la Production",
+    "descriptions": {
+      "fr": "Hub API Prêt pour la Production",
+      "en": "Production-Ready API Hub",
+      "de": "Produktionsreife API-Hub"
+    }
+  },
+  "api_requests": 364277,
+  "api_services": 0,
+  "api_clients": 0,
+  "api_keys": 0,
+  "documentation_pages": 2,
+  "published_promos": 1,
+  "languages": 3
+}
+```
+
+**Fields:**
+
+| Key | Type | Description |
+|-----|------|-------------|
+| `updated_at` | string \| null | Date of the latest real data change (logs, services, clients, keys, documentation, promos, site settings), **not** the request time. ISO 8601 with timezone; UTC in production. |
+| `site.name` | string | Public site name (`site_settings.site_name`, otherwise `APP_NAME`). |
+| `site.url` | string | Absolute site URL from `APP_URL`, without a trailing slash. |
+| `site.description` | string | Default short description in the application locale (fallback: French). |
+| `site.descriptions` | object | Short plain-text descriptions for the translations that actually exist (`fr`, `en`, `de`). A missing language is omitted, never invented. |
+| `api_requests` | integer | Total logged API calls, current table plus archive, excluding calls to this endpoint. |
+| `api_services` | integer | Active API services. |
+| `api_clients` | integer | Active API clients. |
+| `api_keys` | integer | Active, currently valid API keys belonging to an active API client. |
+| `documentation_pages` | integer | Visible documentation pages. |
+| `published_promos` | integer | Promotional banners with the `published` status. |
+| `languages` | integer | Number of available site description translations. |
+
+**Caching:** the response is cached for **5 minutes** (key `public_stats_v1`). A data change may therefore take up to 5 minutes to appear.
+
+**Errors:** any internal failure returns HTTP **500** with a JSON body — never an empty or invalid JSON with status 200:
+
+```json
+{
+  "error": "stats_unavailable",
+  "message": "Statistics are temporarily unavailable."
+}
+```
+
+Technical details are logged server-side and are never exposed in the response.
+
+**Example:**
+
+```bash
+curl -i -H "Accept: application/json" https://api.moussouni.dev/api/v1/stats
+```
+
+**Notes:**
+- A counter equal to `0` is a real value, not missing data.
+- The endpoint reads the database on cache misses, so availability depends on the database.
+- No personal data, API key or secret is returned.
+
+---
+
 ## 🌍 CORS (Cross-Origin Resource Sharing)
 
 ### Browser Requests

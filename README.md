@@ -479,6 +479,26 @@ Response: `{"success": true, "data": {"status": "ok", "timestamp": "...", "check
 
 **Full multilingual support (FR, EN, DE)** - All messages display in the user's language.
 
+### Public Statistics (Public)
+```bash
+GET /api/v1/stats
+```
+
+Returns a flat JSON object (no `data` wrapper) with real, read-only KPIs of this site, intended for FayCast Hub and other portfolios. No API key, cookie or CSRF token is required.
+
+Keys: `updated_at`, `site` (`name`, `url`, `description`, `descriptions`), and the integer counters `api_requests`, `api_services`, `api_clients`, `api_keys`, `documentation_pages`, `published_promos`, `languages`.
+
+```bash
+curl -i -H "Accept: application/json" https://api.moussouni.dev/api/v1/stats
+```
+
+- **Cache:** 5 minutes (`public_stats_v1`)
+- **Rate limit:** 10 requests/minute per IP (public API limit)
+- **Error:** HTTP 500 with `{"error":"stats_unavailable","message":"Statistics are temporarily unavailable."}`
+- **Languages:** `site.descriptions` only contains translations that exist (FR, EN, DE); Arabic is omitted rather than invented.
+
+See [API.md](./docs/API.md) for the complete contract.
+
 ### Get Active Promo Banner
 ```bash
 GET /api/v1/promo/banner.json
