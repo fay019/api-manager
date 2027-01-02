@@ -21,9 +21,15 @@ class PublicStatsService
 {
     public const CACHE_KEY = 'public_stats_v1';
 
+    public const FAYCAST_CACHE_KEY = 'public_stats_faycast_v1';
+
+    public const FAYCAST_CONTRACT_VERSION = '1.0';
+
     public const CACHE_TTL_SECONDS = 300;
 
     private const SUPPORTED_LOCALES = ['fr', 'en', 'de', 'ar'];
+
+    private const EXCLUDED_STATS_PATHS = ['api/v1/stats', 'api/v2/stats'];
 
     private const DESCRIPTION_TRANSLATION_KEYS = [
         'fr' => 'app.public_stats.description',
@@ -32,12 +38,92 @@ class PublicStatsService
         'ar' => 'app.home.header_subtitle',
     ];
 
+    /**
+     * FayCast Stats v1 definitions, ordered by priority (non-zero KPIs first).
+     *
+     * @var array<string, array{priority: int, icon: string, labels: array<string, string>}>
+     */
+    private const FAYCAST_STATS = [
+        'api_requests' => [
+            'priority' => 1,
+            'icon' => 'chart-bar',
+            'labels' => [
+                'fr' => 'Requêtes API',
+                'en' => 'API requests',
+                'de' => 'API-Anfragen',
+            ],
+        ],
+        'documentation_pages' => [
+            'priority' => 2,
+            'icon' => 'document-text',
+            'labels' => [
+                'fr' => 'Pages de documentation',
+                'en' => 'Documentation pages',
+                'de' => 'Dokumentationsseiten',
+            ],
+        ],
+        'published_promos' => [
+            'priority' => 3,
+            'icon' => 'star',
+            'labels' => [
+                'fr' => 'Promos publiées',
+                'en' => 'Published promos',
+                'de' => 'Veröffentlichte Promos',
+            ],
+        ],
+        'languages' => [
+            'priority' => 4,
+            'icon' => 'language',
+            'labels' => [
+                'fr' => 'Langues',
+                'en' => 'Languages',
+                'de' => 'Sprachen',
+            ],
+        ],
+        'api_services' => [
+            'priority' => 5,
+            'icon' => 'squares-2x2',
+            'labels' => [
+                'fr' => 'Services API',
+                'en' => 'API services',
+                'de' => 'API-Dienste',
+            ],
+        ],
+        'api_clients' => [
+            'priority' => 6,
+            'icon' => 'users',
+            'labels' => [
+                'fr' => 'Clients API',
+                'en' => 'API clients',
+                'de' => 'API-Clients',
+            ],
+        ],
+        'api_keys' => [
+            'priority' => 7,
+            'icon' => 'shield-check',
+            'labels' => [
+                'fr' => 'Clés API',
+                'en' => 'API keys',
+                'de' => 'API-Schlüssel',
+            ],
+        ],
+    ];
+
     public function get(): array
     {
         return Cache::remember(
             self::CACHE_KEY,
             now()->addSeconds(self::CACHE_TTL_SECONDS),
             fn (): array => $this->build(),
+        );
+    }
+
+    public function getFaycast(): array
+    {
+        return Cache::remember(
+            self::FAYCAST_CACHE_KEY,
+            now()->addSeconds(self::CACHE_TTL_SECONDS),
+            fn (): array => $this->buildFaycast(),
         );
     }
 
@@ -61,6 +147,38 @@ class PublicStatsService
                 'languages' => count($site['descriptions'] ?? []),
             ],
         );
+    }
+
+    private function buildFaycast(): array
+    {
+        $legacy = $this->build();
+
+        $payload = [
+            'version' => self::FAYCAST_CONTRACT_VERSION,
+        ];
+
+        if (is_string($legacy['updated_at'] ?? null)) {
+            $payload['updated_at'] = $legacy['updated_at'];
+        }
+
+        $payload['site'] = $legacy['site'];
+
+        $stats = [];
+
+        foreach (self::FAYCAST_STATS as $key => $definition) {
+            $stats[$key] = [
+                'value' => (int) $legacy[$key],
+                'type' => 'integer',
+                'format' => 'counter',
+                'priority' => $definition['priority'],
+                'icon' => $definition['icon'],
+                'labels' => $definition['labels'],
+            ];
+        }
+
+        $payload['stats'] = $stats;
+
+        return $payload;
     }
 
     private function site(): array
@@ -120,7 +238,7 @@ class PublicStatsService
     private function requestLogs(Builder $query): Builder
     {
         return $query->where(function (Builder $query): void {
-            $query->whereNull('path')->orWhere('path', '!=', 'api/v1/stats');
+            $query->whereNull('path')->orWhereNotIn('path', self::EXCLUDED_STATS_PATHS);
         });
     }
 

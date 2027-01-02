@@ -12,6 +12,8 @@ https://api.moussouni.dev/api/v1
 
 All API requests are made to this base URL. Use HTTPS in production.
 
+The public FayCast statistics endpoint uses the `/api/v2` base URL — see section 5.
+
 ---
 
 ## 🔐 Authentication
@@ -522,9 +524,11 @@ POST /promo/event
 
 ---
 
-### 4. Public Statistics (Public)
+### 4. Public Statistics — Legacy Flat Format (Public)
 
-Read-only endpoint designed for project portfolios and dashboards (FayCast Hub). It requires no API key, no cookie and no CSRF token.
+> **Legacy format.** This endpoint is kept for backward compatibility. FayCast Hub detects and displays it as legacy. New integrations should use `/api/v2/stats` (section 5).
+
+Read-only endpoint designed for project portfolios and dashboards. It requires no API key, no cookie and no CSRF token. Base path: `/api/v1` (full URL: `https://api.moussouni.dev/api/v1/stats`).
 
 ```
 GET /stats
@@ -599,6 +603,106 @@ curl -i -H "Accept: application/json" https://api.moussouni.dev/api/v1/stats
 - A counter equal to `0` is a real value, not missing data.
 - The endpoint reads the database on cache misses, so availability depends on the database.
 - No personal data, API key or secret is returned.
+- Calls to `/api/v1/stats` and `/api/v2/stats` are excluded from `api_requests` and from `updated_at`.
+
+---
+
+### 5. FayCast Stats v1 — Public Statistics (Public, recommended)
+
+Full URL:
+
+```
+GET https://api.moussouni.dev/api/v2/stats
+```
+
+This endpoint exposes the **FayCast Stats v1** contract expected by FayCast Hub. It is public, read-only and requires no API key, cookie or CSRF token. `/api/v1/stats` (section 4) remains available as a legacy flat format; new integrations should use this endpoint. The response follows the official `faycast-stats-v1.json` schema.
+
+**Response (200 OK):** a closed JSON object at the root, with only `version`, `updated_at`, `site` and `stats`.
+
+```json
+{
+  "version": "1.0",
+  "updated_at": "2027-01-02T14:49:27+00:00",
+  "site": {
+    "name": "API Manager",
+    "url": "https://api.moussouni.dev",
+    "description": "API Manager est une plateforme modulaire développée avec Laravel pour centraliser la gestion, la sécurisation et l’analyse de services API REST.",
+    "descriptions": {
+      "fr": "API Manager est une plateforme modulaire développée avec Laravel pour centraliser la gestion, la sécurisation et l’analyse de services API REST.",
+      "en": "Production-Ready API Hub",
+      "de": "Produktionsreife API-Hub"
+    }
+  },
+  "stats": {
+    "api_requests": {
+      "value": 364279,
+      "type": "integer",
+      "format": "counter",
+      "priority": 1,
+      "icon": "chart-bar",
+      "labels": {
+        "fr": "Requêtes API",
+        "en": "API requests",
+        "de": "API-Anfragen"
+      }
+    },
+    "documentation_pages": {
+      "value": 2,
+      "type": "integer",
+      "format": "counter",
+      "priority": 2,
+      "icon": "document-text",
+      "labels": {
+        "fr": "Pages de documentation",
+        "en": "Documentation pages",
+        "de": "Dokumentationsseiten"
+      }
+    }
+  }
+}
+```
+
+Example simplified: the live response contains all 7 statistics below.
+
+**Statistics:**
+
+| Key | Type / format | Priority | Labels (fr / en / de) | Icon suggestion |
+|-----|---------------|----------|------------------------|-----------------|
+| `api_requests` | `integer` / `counter` | 1 | Requêtes API / API requests / API-Anfragen | `chart-bar` |
+| `documentation_pages` | `integer` / `counter` | 2 | Pages de documentation / Documentation pages / Dokumentationsseiten | `document-text` |
+| `published_promos` | `integer` / `counter` | 3 | Promos publiées / Published promos / Veröffentlichte Promos | `star` |
+| `languages` | `integer` / `counter` | 4 | Langues / Languages / Sprachen | `language` |
+| `api_services` | `integer` / `counter` | 5 | Services API / API services / API-Dienste | `squares-2x2` |
+| `api_clients` | `integer` / `counter` | 6 | Clients API / API clients / API-Clients | `users` |
+| `api_keys` | `integer` / `counter` | 7 | Clés API / API keys / API-Schlüssel | `shield-check` |
+
+- `version` is the FayCast contract version (`"1.0"`), not the endpoint URL version (`/api/v2`).
+- `updated_at` is the latest real data change in ISO 8601, omitted if no data timestamp exists.
+- `priority` 1 is the most important; ties are sorted alphabetically by key. The order above puts the currently non-zero KPIs first. FayCast Hub's administration can reorder, hide or override them.
+- `icon` and `labels` are suggestions. Icons are short names resolved by FayCast Hub against its local catalog; `ar` labels are omitted because this project has no Arabic translation.
+- Zero values are included in `stats`; FayCast Hub never hides `0` automatically.
+- `site.descriptions` only contains translations that exist (FR, EN, DE); a missing language is omitted rather than invented.
+
+**Caching:** the response is cached for **5 minutes** (key `public_stats_faycast_v1`).
+
+**Rate limit:** 10 requests/minute per IP (public API limit).
+
+**Error:** any internal failure returns HTTP **500** with a JSON body — never an empty or invalid JSON with status 200:
+
+```json
+{
+  "error": "stats_unavailable",
+  "message": "Statistics are temporarily unavailable."
+}
+```
+
+**Migration to FayCast Hub:** in the FayCast Hub administration, replace the project statistics URL with `https://api.moussouni.dev/api/v2/stats`. The legacy badge disappears after the first valid v1 reading. Keep `/api/v1/stats` available for backward compatibility.
+
+**Example:**
+
+```bash
+curl -i -H "Accept: application/json" https://api.moussouni.dev/api/v2/stats
+```
 
 ---
 

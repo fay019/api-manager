@@ -18,6 +18,7 @@ use App\Services\PublicStatsService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Testing\TestResponse;
+use Opis\JsonSchema\Validator as JsonSchemaValidator;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -31,6 +32,26 @@ class PublicStatsApiTest extends TestCase
         'documentation_pages',
         'published_promos',
         'languages',
+    ];
+
+    private const FAYCAST_STAT_KEYS = [
+        'api_requests',
+        'documentation_pages',
+        'published_promos',
+        'languages',
+        'api_services',
+        'api_clients',
+        'api_keys',
+    ];
+
+    private const FAYCAST_ICONS = [
+        'api_requests' => 'chart-bar',
+        'documentation_pages' => 'document-text',
+        'published_promos' => 'star',
+        'languages' => 'language',
+        'api_services' => 'squares-2x2',
+        'api_clients' => 'users',
+        'api_keys' => 'shield-check',
     ];
 
     protected function setUp(): void
@@ -62,6 +83,8 @@ class PublicStatsApiTest extends TestCase
         $this->assertIsObject($decoded);
         $this->assertStringStartsWith('{', ltrim($content));
         $this->assertFalse(property_exists($decoded, 'data'));
+        $this->assertFalse(property_exists($decoded, 'version'));
+        $this->assertFalse(property_exists($decoded, 'stats'));
         $this->assertNotEmpty($response->json());
 
         $this->assertIsString($decoded->updated_at);
@@ -249,11 +272,230 @@ class PublicStatsApiTest extends TestCase
         ]);
     }
 
+    public function test_faycast_stats_endpoint_returns_the_v1_envelope_with_prioritized_metadata(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2030-01-01 10:00:00', 'UTC'));
+
+        $fixtures = $this->createStatsFixtures();
+
+        $this->travelTo(CarbonImmutable::parse('2030-01-01 12:00:00', 'UTC'));
+
+        $response = $this->requestFaycastStats();
+
+        $response->assertOk();
+        $response->assertHeaderMissing('Location');
+
+        $this->assertSame(
+            'application/json; charset=utf-8',
+            $response->headers->get('Content-Type'),
+        );
+
+        $content = $response->getContent();
+        $decoded = json_decode($content, false);
+
+        $this->assertNotFalse($decoded, 'La réponse doit être un JSON valide.');
+        $this->assertIsObject($decoded);
+        $this->assertFalse(property_exists($decoded, 'data'));
+        $this->assertFalse(property_exists($decoded, 'api_requests'));
+        $this->assertSame(['version', 'updated_at', 'site', 'stats'], array_keys((array) $decoded));
+        $this->assertSame('1.0', $decoded->version);
+        $this->assertSame('2030-01-01T10:00:00+00:00', $decoded->updated_at);
+        $this->assertSame('FayCast API', $decoded->site->name);
+        $this->assertSame('http://localhost', $decoded->site->url);
+        $this->assertSame(['fr', 'en', 'de'], array_keys((array) $decoded->site->descriptions));
+        $this->assertFalse(property_exists($decoded->site->descriptions, 'ar'));
+
+        $this->assertIsObject($decoded->stats);
+        $this->assertSame(self::FAYCAST_STAT_KEYS, array_keys((array) $decoded->stats));
+        $this->assertCount(7, (array) $decoded->stats);
+
+        $expectedValues = [
+            'api_requests' => 3,
+            'documentation_pages' => 2,
+            'published_promos' => 1,
+            'languages' => 3,
+            'api_services' => 2,
+            'api_clients' => 2,
+            'api_keys' => 2,
+        ];
+
+        foreach (self::FAYCAST_STAT_KEYS as $index => $key) {
+            $stat = $decoded->stats->{$key};
+
+            $this->assertIsObject($stat, $key);
+            $this->assertSame($expectedValues[$key], $stat->value, $key);
+            $this->assertIsInt($stat->value, $key);
+            $this->assertSame('integer', $stat->type, $key);
+            $this->assertSame('counter', $stat->format, $key);
+            $this->assertSame($index + 1, $stat->priority, $key);
+            $this->assertSame(self::FAYCAST_ICONS[$key], $stat->icon, $key);
+            $this->assertIsObject($stat->labels, $key);
+            $this->assertSame(['fr', 'en', 'de'], array_keys((array) $stat->labels), $key);
+            $this->assertFalse(property_exists($stat->labels, 'ar'), $key);
+
+            foreach ((array) $stat->labels as $locale => $label) {
+                $this->assertIsString($label, $key.'.'.$locale);
+                $this->assertNotSame('', trim($label), $key.'.'.$locale);
+                $this->assertLessThanOrEqual(80, mb_strlen($label), $key.'.'.$locale);
+                $this->assertStringNotContainsString('<', $label, $key.'.'.$locale);
+            }
+        }
+
+        $this->assertSame('Requêtes API', $decoded->stats->api_requests->labels->fr);
+        $this->assertSame('Clés API', $decoded->stats->api_keys->labels->fr);
+
+        foreach ([
+            'owner-secret@example.test',
+            'client-secret@example.test',
+            'super-secret-value',
+            'Active client',
+            'Another active client',
+            'Inactive client',
+            $fixtures['key']->key_encrypted,
+        ] as $secret) {
+            $this->assertStringNotContainsString($secret, $content);
+        }
+    }
+
+    public function test_faycast_stats_response_matches_the_official_json_schema_and_keeps_zero_counters(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2030-01-01 12:00:00', 'UTC'));
+        SiteSetting::create(['site_name' => 'FayCast API']);
+
+        $response = $this->requestFaycastStats()->assertOk();
+
+        $schema = json_decode(
+            (string) file_get_contents(base_path('tests/Fixtures/faycast-stats-v1.json')),
+            false,
+            512,
+            JSON_THROW_ON_ERROR,
+        );
+
+        $payload = json_decode(
+            $response->getContent(),
+            false,
+            512,
+            JSON_THROW_ON_ERROR,
+        );
+
+        $validator = new JsonSchemaValidator;
+        $result = $validator->validate($payload, $schema);
+
+        $this->assertFalse(
+            $result->hasError(),
+            'La réponse /api/v2/stats doit respecter le JSON Schema FayCast Stats v1.',
+        );
+
+        $data = $response->json();
+
+        foreach (self::FAYCAST_STAT_KEYS as $key) {
+            $this->assertArrayHasKey($key, $data['stats'], $key);
+        }
+
+        $this->assertSame(0, $data['stats']['api_requests']['value']);
+        $this->assertSame(0, $data['stats']['documentation_pages']['value']);
+        $this->assertSame(0, $data['stats']['published_promos']['value']);
+        $this->assertSame(0, $data['stats']['api_services']['value']);
+        $this->assertSame(0, $data['stats']['api_clients']['value']);
+        $this->assertSame(0, $data['stats']['api_keys']['value']);
+        $this->assertSame(3, $data['stats']['languages']['value']);
+    }
+
+    public function test_faycast_stats_response_is_cached_for_five_minutes(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2030-01-01 12:00:00', 'UTC'));
+
+        SiteSetting::create(['site_name' => 'FayCast API']);
+
+        $this->requestFaycastStats()
+            ->assertOk()
+            ->assertJsonPath('stats.published_promos.value', 0);
+
+        $this->assertTrue(Cache::has(PublicStatsService::FAYCAST_CACHE_KEY));
+        $this->assertFalse(Cache::has(PublicStatsService::CACHE_KEY));
+
+        $user = User::factory()->create();
+
+        Promo::create([
+            'slug' => 'late-promo',
+            'title' => ['fr' => 'Promo tardive'],
+            'content' => ['fr' => 'Contenu'],
+            'status' => PromoStatus::PUBLISHED,
+            'created_by' => $user->id,
+        ]);
+
+        $this->requestFaycastStats()
+            ->assertOk()
+            ->assertJsonPath('stats.published_promos.value', 0);
+
+        $this->travelTo(CarbonImmutable::parse('2030-01-01 12:06:00', 'UTC'));
+
+        $this->requestFaycastStats()
+            ->assertOk()
+            ->assertJsonPath('stats.published_promos.value', 1);
+    }
+
+    public function test_faycast_stats_endpoint_returns_json_500_when_the_service_throws(): void
+    {
+        $this->mock(PublicStatsService::class, function ($mock): void {
+            $mock->shouldReceive('getFaycast')->once()->andThrow(
+                new RuntimeException('internal database credentials'),
+            );
+        });
+
+        $response = $this->requestFaycastStats();
+
+        $response->assertStatus(500);
+
+        $this->assertSame(
+            'application/json; charset=utf-8',
+            $response->headers->get('Content-Type'),
+        );
+
+        $response->assertExactJson([
+            'error' => 'stats_unavailable',
+            'message' => 'Statistics are temporarily unavailable.',
+        ]);
+
+        $this->assertStringNotContainsString('internal database credentials', $response->getContent());
+    }
+
+    public function test_faycast_stats_endpoint_returns_json_500_when_the_payload_is_empty(): void
+    {
+        $this->mock(PublicStatsService::class, function ($mock): void {
+            $mock->shouldReceive('getFaycast')->once()->andReturn([
+                'version' => '1.0',
+                'stats' => [],
+            ]);
+        });
+
+        $response = $this->requestFaycastStats();
+
+        $response->assertStatus(500);
+
+        $this->assertSame(
+            'application/json; charset=utf-8',
+            $response->headers->get('Content-Type'),
+        );
+
+        $response->assertExactJson([
+            'error' => 'stats_unavailable',
+            'message' => 'Statistics are temporarily unavailable.',
+        ]);
+    }
+
     private function requestStats(): TestResponse
     {
         return $this->withHeaders([
             'Accept' => 'application/json',
         ])->get('/api/v1/stats');
+    }
+
+    private function requestFaycastStats(): TestResponse
+    {
+        return $this->withHeaders([
+            'Accept' => 'application/json',
+        ])->get('/api/v2/stats');
     }
 
     /**
@@ -332,6 +574,10 @@ class PublicStatsApiTest extends TestCase
             'path' => 'api/v1/stats',
             'created_at' => now(),
         ]);
+        ApiRequestLog::factory()->create([
+            'path' => 'api/v2/stats',
+            'created_at' => now(),
+        ]);
 
         ApiRequestLogArchive::create([
             'method' => 'GET',
@@ -343,6 +589,13 @@ class PublicStatsApiTest extends TestCase
         ApiRequestLogArchive::create([
             'method' => 'GET',
             'path' => 'api/v1/stats',
+            'status_code' => 200,
+            'ip' => '127.0.0.1',
+            'created_at' => now(),
+        ]);
+        ApiRequestLogArchive::create([
+            'method' => 'GET',
+            'path' => 'api/v2/stats',
             'status_code' => 200,
             'ip' => '127.0.0.1',
             'created_at' => now(),

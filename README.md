@@ -479,14 +479,37 @@ Response: `{"success": true, "data": {"status": "ok", "timestamp": "...", "check
 
 **Full multilingual support (FR, EN, DE)** - All messages display in the user's language.
 
-### Public Statistics (Public)
+### FayCast Stats v1 (Public, recommended)
+```bash
+GET /api/v2/stats
+```
+
+Returns the FayCast Stats v1 envelope expected by FayCast Hub: `version: "1.0"`, `updated_at`, `site` and a `stats` object. No API key, cookie or CSRF token is required.
+
+Stats keys: `api_requests`, `documentation_pages`, `published_promos`, `languages`, `api_services`, `api_clients`, `api_keys`. Each entry is an `integer` / `counter` with `value`, `priority`, `icon` and `labels` (FR/EN/DE).
+
+```bash
+curl -i -H "Accept: application/json" https://api.moussouni.dev/api/v2/stats
+```
+
+- **Contract version:** `"1.0"` (the URL is `/api/v2`, the FayCast contract is v1.0)
+- **Cache:** 5 minutes (`public_stats_faycast_v1`)
+- **Rate limit:** 10 requests/minute per IP (public API limit)
+- **Error:** HTTP 500 with `{"error":"stats_unavailable","message":"Statistics are temporarily unavailable."}`
+- **Closed contract:** root contains only `version`, `updated_at`, `site` and `stats`; no flat counters, no `data` wrapper.
+- **Zero values:** kept in `stats`; FayCast Hub's administration can hide them.
+- **Excluded calls:** `/api/v1/stats` and `/api/v2/stats` are not counted in `api_requests` and do not move `updated_at`.
+
+See [API.md](./docs/API.md) for the complete contract and the legacy endpoint.
+
+### Legacy Flat Format (Public, backward compatibility)
 ```bash
 GET /api/v1/stats
 ```
 
-Returns a flat JSON object (no `data` wrapper) with real, read-only KPIs of this site, intended for FayCast Hub and other portfolios. No API key, cookie or CSRF token is required.
+Kept for backward compatibility. FayCast Hub detects and displays this flat format as **legacy**; new integrations should use `/api/v2/stats` above.
 
-Keys: `updated_at`, `site` (`name`, `url`, `description`, `descriptions`), and the integer counters `api_requests`, `api_services`, `api_clients`, `api_keys`, `documentation_pages`, `published_promos`, `languages`.
+Returns a flat JSON object (no `data` wrapper) with real, read-only KPIs. Keys: `updated_at`, `site` (`name`, `url`, `description`, `descriptions`), and the integer counters `api_requests`, `api_services`, `api_clients`, `api_keys`, `documentation_pages`, `published_promos`, `languages`.
 
 ```bash
 curl -i -H "Accept: application/json" https://api.moussouni.dev/api/v1/stats
@@ -496,8 +519,6 @@ curl -i -H "Accept: application/json" https://api.moussouni.dev/api/v1/stats
 - **Rate limit:** 10 requests/minute per IP (public API limit)
 - **Error:** HTTP 500 with `{"error":"stats_unavailable","message":"Statistics are temporarily unavailable."}`
 - **Languages:** `site.descriptions` only contains translations that exist (FR, EN, DE); Arabic is omitted rather than invented.
-
-See [API.md](./docs/API.md) for the complete contract.
 
 ### Get Active Promo Banner
 ```bash

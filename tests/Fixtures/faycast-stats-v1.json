@@ -1,0 +1,159 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://faycasthub.example/schemas/faycast-stats-v1.json",
+    "title": "FayCast Stats v1",
+    "description": "Contrat officiel des statistiques projets de FayCast Hub. Version 1.0.",
+    "type": "object",
+    "required": ["version", "stats"],
+    "additionalProperties": false,
+    "properties": {
+        "version": {
+            "type": "string",
+            "const": "1.0"
+        },
+        "updated_at": {
+            "type": "string",
+            "maxLength": 40
+        },
+        "site": {
+            "$ref": "#/$defs/site"
+        },
+        "stats": {
+            "type": "object",
+            "minProperties": 1,
+            "maxProperties": 20,
+            "propertyNames": {
+                "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+            },
+            "additionalProperties": {
+                "$ref": "#/$defs/stat"
+            }
+        }
+    },
+    "$defs": {
+        "labels": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "fr": {"type": "string", "maxLength": 80},
+                "en": {"type": "string", "maxLength": 80},
+                "de": {"type": "string", "maxLength": 80},
+                "ar": {"type": "string", "maxLength": 80}
+            }
+        },
+        "descriptions": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "fr": {"type": "string", "maxLength": 500},
+                "en": {"type": "string", "maxLength": 500},
+                "de": {"type": "string", "maxLength": 500},
+                "ar": {"type": "string", "maxLength": 500}
+            }
+        },
+        "site": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "name": {"type": "string", "maxLength": 120},
+                "url": {"type": "string", "maxLength": 255},
+                "description": {"type": "string", "maxLength": 500},
+                "descriptions": {"$ref": "#/$defs/descriptions"}
+            }
+        },
+        "stat": {
+            "type": "object",
+            "required": ["value", "type", "format"],
+            "additionalProperties": false,
+            "properties": {
+                "value": {
+                    "type": ["integer", "number", "string", "boolean"]
+                },
+                "type": {
+                    "enum": ["integer", "decimal", "string", "boolean", "date"]
+                },
+                "format": {
+                    "enum": ["counter", "decimal", "percent", "text", "boolean", "date"]
+                },
+                "priority": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9999
+                },
+                "icon": {
+                    "type": "string",
+                    "maxLength": 64,
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+                },
+                "labels": {
+                    "$ref": "#/$defs/labels"
+                },
+                "prefix": {"type": "string", "maxLength": 16},
+                "suffix": {"type": "string", "maxLength": 16},
+                "unit": {"type": "string", "maxLength": 16}
+            },
+            "allOf": [
+                {
+                    "if": {
+                        "properties": {"type": {"const": "integer"}},
+                        "required": ["type"]
+                    },
+                    "then": {
+                        "properties": {
+                            "value": {"type": "integer"},
+                            "format": {"enum": ["counter", "decimal"]}
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "properties": {"type": {"const": "decimal"}},
+                        "required": ["type"]
+                    },
+                    "then": {
+                        "properties": {
+                            "value": {"type": "number"},
+                            "format": {"enum": ["decimal", "percent"]}
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "properties": {"type": {"const": "string"}},
+                        "required": ["type"]
+                    },
+                    "then": {
+                        "properties": {
+                            "value": {"type": "string", "minLength": 1, "maxLength": 160},
+                            "format": {"const": "text"}
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "properties": {"type": {"const": "boolean"}},
+                        "required": ["type"]
+                    },
+                    "then": {
+                        "properties": {
+                            "value": {"type": "boolean"},
+                            "format": {"const": "boolean"}
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "properties": {"type": {"const": "date"}},
+                        "required": ["type"]
+                    },
+                    "then": {
+                        "properties": {
+                            "value": {"type": "string", "minLength": 10, "maxLength": 32},
+                            "format": {"const": "date"}
+                        }
+                    }
+                }
+            ]
+        }
+    }
+}
